@@ -8,7 +8,7 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 1 — monorepo architecture and workspace foundation.** The workspace manifests, package ownership proposals, dependency rules, architecture decision records, documentation, and CI validation are in place. App and package workspaces contain private metadata manifests only. There are no application screens, APIs, MCP servers, analyzers, AI providers, plugin runtime, diagram rendering, or other product behavior.
+**Stage 2 — product requirements and specification.** Stage 1 established the workspace manifests, proposed package boundaries, architecture decisions, and CI foundation. Stage 2 documents personas, requirements, user journeys, acceptance criteria, and a proposed roadmap. App and package workspaces still contain private metadata manifests only. There are no application screens, APIs, MCP servers, analyzers, AI providers, plugin runtime, diagram rendering, or other product behavior.
 
 The package names below describe intended ownership, not implemented capabilities.
 
@@ -23,6 +23,7 @@ docs/
   architecture/       System overview and package/dependency boundaries
   decisions/          ADR-001 through ADR-008
   engineering/        Development workflow and package conventions
+  product/            Product vision, requirements, journeys, and roadmap
 .github/workflows/    CI foundation
 ```
 
@@ -60,6 +61,18 @@ Architecture decisions are recorded in:
 - [ADR-006: Plugin extensibility](docs/decisions/ADR-006-plugin-extensibility.md)
 - [ADR-007: MCP integration](docs/decisions/ADR-007-mcp-integration.md)
 - [ADR-008: Local-first and hybrid deployment](docs/decisions/ADR-008-local-first-and-hybrid-deployment.md)
+
+## Product specification
+
+These are proposed requirements, not implemented capabilities:
+
+- [Product vision](docs/product/product-vision.md)
+- [Personas](docs/product/personas.md)
+- [Functional requirements](docs/product/functional-requirements.md)
+- [Non-functional requirements](docs/product/non-functional-requirements.md)
+- [Use cases and user journeys](docs/product/use-cases.md)
+- [Acceptance criteria](docs/product/acceptance-criteria.md)
+- [Feature roadmap and MVP recommendation](docs/product/feature-roadmap.md)
 
 ## Technology direction
 
