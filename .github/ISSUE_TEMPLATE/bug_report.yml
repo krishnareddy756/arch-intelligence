@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible problem in existing repository tooling or behavior.
+title: '[Bug]: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: 'Only report behavior that currently exists. Planned product capabilities are not implemented yet.'
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe the problem and what you expected instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the command or actions and a minimal example.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Include operating system, Node.js, npm, and pnpm versions.
+    validations:
+      required: true
