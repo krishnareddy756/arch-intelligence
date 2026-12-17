@@ -1,21 +1,25 @@
 # Contributing
 
-Thank you for helping establish Arch Intelligence. The repository is currently at Stage 0: contributions should improve the engineering foundation or its documentation, and must not imply that planned product capabilities already exist.
+Thank you for helping build Arch Intelligence. The repository currently contains Stage 1 workspace scaffolds and architecture documentation only. Keep planned capabilities distinct from implemented behavior, and do not implement later-stage product functionality without approval.
 
 ## Before you start
 
 1. Check existing issues and discussions before opening a duplicate.
-2. For substantial changes, open an issue first to agree on scope and approach.
-3. Keep changes focused. Do not introduce application behavior, placeholder engines, services, or integrations unless the project has approved that stage.
+2. For architectural or substantial changes, open an issue first and update the relevant ADR when a decision changes.
+3. Keep changes focused and follow the package boundaries documented in `docs/architecture/`.
 4. Never commit secrets, credentials, private repository data, or real environment files.
 
 ## Repository and package conventions
 
 - Keep root-level files for shared tooling and repository-wide documentation.
-- Put deployable applications in `apps/<name>/` and reusable libraries in `packages/<name>/`.
-- Use lowercase kebab-case for directory names and package names; use the `@arch-intelligence/<name>` scope for shared packages.
-- Keep each workspace package independently understandable, with its own `package.json`, scripts, and TypeScript configuration as needed.
+- Put applications in `apps/<name>/`, reusable packages in `packages/<name>/`, and separately maintained extensions in `plugins/<name>/`.
+- Use lowercase kebab-case for directory names and `@arch-intelligence/<name>` for workspace package names.
+- Keep each workspace independently understandable, with its own manifest and package-specific configuration when real source is introduced.
+- All current scaffolds are private, have no source entry points, and have no build or runtime behavior.
+- Keep the `skills/` directory for reviewable documentation assets, not executable integrations.
 - Prefer cohesive modules with explicit public APIs. Avoid hidden cross-package imports and circular dependencies.
+- Follow the [allowed dependency matrix](docs/architecture/package-dependencies.md); applications must not depend on other applications.
+- Keep `shared` limited to small, proven utilities with multiple actual consumers.
 
 ## Naming conventions
 
@@ -25,21 +29,25 @@ Thank you for helping establish Arch Intelligence. The repository is currently a
 - Use descriptive names; avoid unexplained abbreviations.
 - Reserve `UPPER_SNAKE_CASE` for true constants that are conventionally treated as configuration constants.
 
-## TypeScript standards
+## TypeScript and ESM
 
 - Extend the root `tsconfig.json` and retain strict type checking.
+- Use the NodeNext ESM module strategy; package entry points and exports must match actual build outputs.
 - Prefer explicit domain types, discriminated unions, and narrow interfaces over `any` or unchecked casts.
 - Validate untrusted input at system boundaries; TypeScript types do not validate runtime data.
 - Keep functions focused and dependencies explicit. Prefer composition and dependency injection where they improve testability.
 - Handle asynchronous operations explicitly and preserve useful error context.
 - Avoid non-null assertions and suppression comments; if one is necessary, explain the invariant next to it.
+- Use declared workspace dependencies and public `exports` for cross-package imports. Never import another package's source via relative paths.
+
+See [package conventions](docs/engineering/package-conventions.md) for exports, build outputs, declaration files, source maps, and TypeScript project references.
 
 ## Error handling and logging
 
 - Do not swallow errors or convert failures into success-shaped defaults.
 - Use errors with actionable context and preserve the original cause when wrapping an error.
 - Handle errors at the layer that can recover or communicate the failure; let unexpected failures reach the application's standard boundary.
-- Use the project's shared structured logging facilities when introduced. Do not add ad-hoc `console` logging to library or product code.
+- Use shared structured logging facilities when introduced. Do not add ad-hoc `console` logging to library or product code.
 - Never log secrets, tokens, credentials, or sensitive repository contents.
 
 ## Configuration and environment
@@ -49,13 +57,14 @@ Thank you for helping establish Arch Intelligence. The repository is currently a
 - Keep `.env`, `.env.*`, and other local secrets out of version control. The checked-in `.env.example` is the only environment-file exception.
 - Validate environment configuration at the application boundary and fail clearly for invalid required settings.
 
-## Testing
+## Testing and quality checks
 
 - Use Vitest for automated tests. Keep focused tests alongside the related package or under that package's test directory.
 - Name test files `*.test.ts` or `*.spec.ts`; choose unit, integration, or end-to-end coverage to match the behavior being changed.
 - Test observable behavior, edge cases, and failure paths. Keep tests deterministic and avoid network access unless a test explicitly controls it.
 - Run `pnpm check` before opening a pull request. Add or update tests for behavior changes.
-- Do not claim test coverage for a package that has no tests.
+- Do not claim test coverage for packages that have no tests. The current no-test Vitest run only validates initialization.
+- Do not add no-op package scripts. Empty Turbo tasks must not be reported as successful builds.
 
 ## Architecture principles
 
@@ -70,7 +79,7 @@ Thank you for helping establish Arch Intelligence. The repository is currently a
 9. **Security by default:** minimize permissions and data collection, protect secrets, and treat repository content as untrusted input.
 10. **Local-first execution:** keep core workflows usable locally; make cloud services optional and explicit.
 
-These are design constraints for future implementation, not a claim that the corresponding product systems exist today.
+The plugin, AI, MCP, and hybrid deployment decisions are provisional. Read the corresponding ADR before implementing those boundaries.
 
 ## Commits and branches
 

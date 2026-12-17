@@ -1,0 +1,8 @@
+{
+  "name": "@arch-intelligence/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Planned shared schemas and inter-package contracts; no runtime implementation exists."
+}

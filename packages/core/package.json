@@ -1,0 +1,8 @@
+{
+  "name": "@arch-intelligence/core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Planned application-independent domain model and ports; no runtime implementation exists."
+}

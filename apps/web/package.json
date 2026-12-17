@@ -1,0 +1,8 @@
+{
+  "name": "@arch-intelligence/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "Planned web application shell; no user interface or runtime behavior is implemented."
+}

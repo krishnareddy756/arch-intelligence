@@ -30,6 +30,36 @@ importers:
         specifier: 3.2.7
         version: 3.2.7
 
+  apps/api: {}
+
+  apps/mcp-server: {}
+
+  apps/web: {}
+
+  packages/agent-adapters: {}
+
+  packages/ai-engine: {}
+
+  packages/architecture-discovery: {}
+
+  packages/code-analyzer: {}
+
+  packages/contracts: {}
+
+  packages/core: {}
+
+  packages/dependency-analyzer: {}
+
+  packages/diagram-engine: {}
+
+  packages/documentation-engine: {}
+
+  packages/plugin-sdk: {}
+
+  packages/security-analyzer: {}
+
+  packages/shared: {}
+
 packages:
 
   '@cacheable/memory@2.2.0':
