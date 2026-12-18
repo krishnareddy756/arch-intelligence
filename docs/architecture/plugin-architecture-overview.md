@@ -1,6 +1,6 @@
 # Plugin architecture overview
 
-**Status:** Provisional design direction. The SDK, host, lifecycle, and execution model are not implemented or validated.
+**Status:** The foundational SDK contracts and metadata registry are implemented. The host runtime, discovery, sandbox, and execution model are not implemented or validated.
 
 Plugins are optional extensions. They should integrate through a small, versioned public API owned by `@arch-intelligence/plugin-sdk`, using shared contracts where a stable cross-package shape is necessary. A plugin must not depend on core internals or gain implicit access to application state.
 
@@ -15,16 +15,17 @@ flowchart LR
   Plugin -. requests declared capabilities .-> Host
 ```
 
-This is a target boundary, not a runtime flow that exists today.
+The SDK validates and stores metadata only. The dotted mediation path is a future host responsibility; no plugin code is loaded or invoked.
 
-## Future requirements
+See [Plugin SDK and extension architecture](plugin-sdk.md) for implemented contracts, lifecycle rules, and the proposed isolation strategy.
 
-- Define plugin identity, compatible API version, declared capabilities, and configuration schema.
+## Remaining requirements
+
 - Make discovery explicit and deterministic. Do not execute arbitrary packages merely because they are present in a directory.
 - Treat plugin code and metadata as untrusted. Restrict filesystem, process, and network access according to a reviewed threat model.
 - Keep plugin failures isolated and report them with safe, actionable context.
 - Do not pass repository contents or credentials to a plugin without explicit authorization and purpose.
-- Specify lifecycle, cancellation, timeouts, resource limits, and compatibility before enabling execution.
+- Specify cancellation, timeouts, resource limits, IPC validation, and failure isolation before enabling execution.
 - Keep a capability-free or plugin-disabled local workflow available.
 
-An in-process plugin model would not provide a security sandbox. Any choice between in-process execution, subprocesses, or another isolation boundary requires implementation research and an ADR update.
+An in-process plugin model would not provide a security sandbox. A subprocess alone is not sufficient; platform-specific OS isolation and brokered permissions require implementation research and an ADR update.

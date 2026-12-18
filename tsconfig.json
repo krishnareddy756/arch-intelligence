@@ -6,7 +6,8 @@
     "moduleResolution": "NodeNext",
     "baseUrl": ".",
     "paths": {
-      "@arch-intelligence/contracts": ["packages/contracts/src/index.ts"]
+      "@arch-intelligence/contracts": ["packages/contracts/src/index.ts"],
+      "@arch-intelligence/core": ["packages/core/src/index.ts"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -24,6 +25,8 @@
     "packages/core/src/**/*.ts",
     "packages/core/tests/**/*.ts",
     "packages/contracts/src/**/*.ts",
-    "packages/contracts/tests/**/*.ts"
+    "packages/contracts/tests/**/*.ts",
+    "packages/plugin-sdk/src/**/*.ts",
+    "packages/plugin-sdk/tests/**/*.ts"
   ]
 }

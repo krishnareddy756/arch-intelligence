@@ -581,6 +581,13 @@ const pluginIdentifierSchema = z
   .regex(/^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/);
 const semanticVersionSchema = z.string().regex(/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
 
+export const PluginPermissionSchema = z.enum([
+  'repository.read',
+  'network.request',
+  'filesystem.read',
+  'process.spawn',
+]);
+
 export const PluginMetadataSchema = z
   .object({
     manifestVersion: z.literal(1),
@@ -590,9 +597,7 @@ export const PluginMetadataSchema = z
     compatibleApiRange: nonEmptyStringSchema,
     description: nonEmptyStringSchema,
     capabilities: z.array(nonEmptyStringSchema).default([]),
-    requestedPermissions: z
-      .array(z.enum(['repository.read', 'network.request', 'filesystem.read', 'process.spawn']))
-      .default([]),
+    requestedPermissions: z.array(PluginPermissionSchema).default([]),
     extensions: ExtensionsSchema,
   })
   .strict()

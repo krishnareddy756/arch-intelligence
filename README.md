@@ -1,6 +1,6 @@
 # Arch Intelligence
 
-Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the Stage 1 monorepo foundation, Stage 2 product requirements, and the initial Stage 3 domain model/contracts. Product features described as goals are not implemented.
+Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the Stage 1 monorepo foundation, Stage 2 product requirements, Stage 3 domain model/contracts, and the foundational Stage 4 Plugin SDK. Product features described as goals are not implemented.
 
 ## Vision
 
@@ -8,7 +8,7 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 3 — core domain model and shared contracts.** Stage 1 established the workspace foundation, package boundaries, architecture decisions, and CI. Stage 2 documents personas, requirements, user journeys, acceptance criteria, and a proposed roadmap. Stage 3 adds versioned Zod schemas and shared types in `contracts`, plus deterministic identity and diagram-reference utilities in `core`. There are still no application screens, APIs, MCP servers, analyzers, AI providers, plugin runtime, diagram rendering, or other product behavior.
+**Stage 4 — Plugin SDK and extension architecture.** Stage 3 established versioned domain schemas and shared types in `contracts`, plus deterministic identity and diagram-reference utilities in `core`. Stage 4 adds versioned plugin manifests, configuration and permission validation, compatibility checks, a metadata-only registry, and lifecycle contracts. There are still no application screens, APIs, MCP servers, analyzers, AI integrations, plugin loader/runtime, diagram rendering, or other product behavior.
 
 The package names below describe intended ownership, not implemented capabilities.
 
@@ -19,7 +19,8 @@ apps/                 Future web, API, and MCP application boundaries
 packages/
   core/               Domain types, deterministic identifiers, graph/diagram checks
   contracts/          Versioned Zod domain schemas and transport contracts
-  ...                 Future analyzer, adapter, and SDK workspaces
+  plugin-sdk/         Plugin metadata, validation, compatibility, and lifecycle contracts
+  ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
 skills/               Agent skill documentation; no executable integrations
 docs/
@@ -32,25 +33,25 @@ docs/
 
 ### Package responsibilities
 
-| Workspace                  | Intended responsibility                                               |
-| -------------------------- | --------------------------------------------------------------------- |
-| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation |
-| `contracts`                | Shared schemas and inter-package contracts                            |
-| `code-analyzer`            | Future source-language analysis                                       |
-| `architecture-discovery`   | Future architecture inference and graph assembly                      |
-| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries |
-| `ai-engine`                | Provider-independent AI contracts and orchestration boundary          |
-| `plugin-sdk`               | Versioned plugin metadata and extension contracts                     |
-| `agent-adapters`           | Coding-agent integration boundaries                                   |
-| `documentation-engine`     | Documentation formats and generation boundaries                       |
-| `security-analyzer`        | Security analysis and finding contracts                               |
-| `dependency-analyzer`      | Dependency graph and analysis boundary                                |
-| `shared`                   | Small, proven cross-package utilities only                            |
-| `web`, `api`, `mcp-server` | Future application and transport composition boundaries               |
+| Workspace                  | Intended responsibility                                                       |
+| -------------------------- | ----------------------------------------------------------------------------- |
+| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation         |
+| `contracts`                | Shared schemas and inter-package contracts                                    |
+| `code-analyzer`            | Future source-language analysis                                               |
+| `architecture-discovery`   | Future architecture inference and graph assembly                              |
+| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries         |
+| `ai-engine`                | Provider-independent AI contracts and orchestration boundary                  |
+| `plugin-sdk`               | Versioned plugin manifests, validation, registration, and lifecycle contracts |
+| `agent-adapters`           | Coding-agent integration boundaries                                           |
+| `documentation-engine`     | Documentation formats and generation boundaries                               |
+| `security-analyzer`        | Security analysis and finding contracts                                       |
+| `dependency-analyzer`      | Dependency graph and analysis boundary                                        |
+| `shared`                   | Small, proven cross-package utilities only                                    |
+| `web`, `api`, `mcp-server` | Future application and transport composition boundaries                       |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
-The initial implemented domain model and contract boundaries are described in [Core domain model and shared contracts](docs/architecture/domain-model.md).
+The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), and the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md).
 
 ## Architecture
 
@@ -86,7 +87,7 @@ These are proposed requirements, not implemented capabilities:
 - ESLint, Prettier, and Vitest.
 - GitHub Actions for lockfile, workspace, and root quality-check validation.
 
-The contracts package uses Zod for runtime schema validation. No application runtime, APIs, or product workflows have been implemented.
+The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. No application runtime, APIs, plugin execution, or product workflows have been implemented.
 
 ## Prerequisites
 

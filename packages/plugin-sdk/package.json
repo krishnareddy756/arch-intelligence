@@ -4,5 +4,24 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned plugin extension contracts; lifecycle and execution are not implemented."
+  "description": "Versioned plugin manifest, extension, permission, and lifecycle contracts.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*",
+    "@arch-intelligence/core": "workspace:*",
+    "semver": "7.8.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/semver": "7.8.0"
+  }
 }

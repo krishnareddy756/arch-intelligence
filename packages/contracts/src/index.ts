@@ -11,6 +11,7 @@ export {
   EvidenceSchema,
   FindingSchema,
   PluginMetadataSchema,
+  PluginPermissionSchema,
   ProvenanceSchema,
   RepositorySchema,
   RepositorySourceSchema,

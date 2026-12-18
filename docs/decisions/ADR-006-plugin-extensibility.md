@@ -1,6 +1,6 @@
 # ADR-006: Plugin extensibility strategy
 
-- **Status:** Proposed and provisional; plugin lifecycle and isolation are not implemented or validated.
+- **Status:** Provisional. Foundational manifest, permission, compatibility, registration, and lifecycle contracts are implemented; host execution and isolation remain unimplemented and unvalidated.
 - **Date:** 2026-12-17
 
 ## Context
@@ -9,7 +9,7 @@ The product vision includes third-party extensions. Plugins execute or influence
 
 ## Decision
 
-Reserve `plugin-sdk` for documented, versioned metadata, capability, and lifecycle contracts. Plugins must use public extension APIs and declare capabilities. The host must explicitly mediate access. Do not execute arbitrary plugin code based only on package discovery.
+Reserve `plugin-sdk` for documented, versioned metadata, capability, permission, configuration, and lifecycle contracts. The initial SDK validates manifests and registers metadata only. Plugins must use public extension APIs and declare capabilities and permission requirements. The host must explicitly mediate access. Do not execute arbitrary plugin code based only on package discovery.
 
 ## Alternatives considered
 
@@ -19,8 +19,8 @@ Reserve `plugin-sdk` for documented, versioned metadata, capability, and lifecyc
 
 ## Consequences
 
-- A threat model, permission model, compatibility policy, lifecycle, and failure isolation are prerequisites to execution.
-- In-process, subprocess, or other isolation approaches remain open.
+- The SDK supplies initial permission, compatibility, and lifecycle contracts; a threat model, execution policy, and failure-isolation design remain prerequisites to execution.
+- A subprocess boundary must be combined with platform-specific OS isolation and brokered access; implementation details remain open.
 - No plugin loader, runtime, or executable sample is created.
 
 ## Trade-offs
