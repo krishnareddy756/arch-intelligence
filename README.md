@@ -8,9 +8,9 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 5 — Repository ingestion and static code analysis.** The `code-analyzer` package now scans an authorized local repository and extracts source files, symbols, imports, exports, dependencies, and evidence for Java, TypeScript/TSX, and Python. It includes configurable path filters and resource limits, incremental content-hash caching, and structured diagnostics, logs, and metrics. The `core` and `contracts` packages provide shared domain records, schemas, and stable identifiers. The Stage 4 Plugin SDK remains metadata-only: it does not load or execute plugins.
+**Stage 6 — Architecture discovery and dependency analysis.** The `code-analyzer` package scans authorized local repositories and extracts source files, symbols, imports, exports, dependencies, and evidence for Java, TypeScript/TSX, and Python. The `dependency-analyzer` package detects cycles and high fan-in/fan-out; `architecture-discovery` maps evidence to deterministic, contract-validated components and relationships, with confidence-scored conventions and findings. The Stage 4 Plugin SDK remains metadata-only: it does not load or execute plugins.
 
-Architecture inference, interactive diagrams, AI explanations, security/dependency risk analysis, APIs, MCP servers, coding-agent integrations, frontend applications, plugin execution, and cloud services are not implemented.
+Interactive diagrams, AI explanations, security vulnerability analysis, APIs, MCP servers, coding-agent integrations, frontend applications, plugin execution, and cloud services are not implemented. Architecture labels are heuristic candidates, not verified deployment topology.
 
 The package names below describe intended ownership, not implemented capabilities.
 
@@ -23,6 +23,8 @@ packages/
   contracts/          Versioned Zod domain schemas and transport contracts
   plugin-sdk/         Plugin metadata, validation, compatibility, and lifecycle contracts
   code-analyzer/      Safe local repository ingestion and static Java/TypeScript/Python analysis
+  dependency-analyzer/ Cycle detection and dependency coupling analysis
+  architecture-discovery/ Evidence-backed architecture component and graph discovery
   ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
 skills/               Agent skill documentation; no executable integrations
@@ -36,25 +38,25 @@ docs/
 
 ### Package responsibilities
 
-| Workspace                  | Intended responsibility                                                        |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation          |
-| `contracts`                | Shared schemas and inter-package contracts                                     |
-| `code-analyzer`            | Local repository scanning and static Java, TypeScript/TSX, and Python analysis |
-| `architecture-discovery`   | Future architecture inference and graph assembly                               |
-| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries          |
-| `ai-engine`                | Provider-independent AI contracts and orchestration boundary                   |
-| `plugin-sdk`               | Versioned plugin manifests, validation, registration, and lifecycle contracts  |
-| `agent-adapters`           | Coding-agent integration boundaries                                            |
-| `documentation-engine`     | Documentation formats and generation boundaries                                |
-| `security-analyzer`        | Security analysis and finding contracts                                        |
-| `dependency-analyzer`      | Dependency graph and analysis boundary                                         |
-| `shared`                   | Small, proven cross-package utilities only                                     |
-| `web`, `api`, `mcp-server` | Future application and transport composition boundaries                        |
+| Workspace                  | Intended responsibility                                                         |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation           |
+| `contracts`                | Shared schemas and inter-package contracts                                      |
+| `code-analyzer`            | Local repository scanning and static Java, TypeScript/TSX, and Python analysis  |
+| `architecture-discovery`   | Evidence-backed components, dependency relationships, and architecture findings |
+| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries           |
+| `ai-engine`                | Provider-independent AI contracts and orchestration boundary                    |
+| `plugin-sdk`               | Versioned plugin manifests, validation, registration, and lifecycle contracts   |
+| `agent-adapters`           | Coding-agent integration boundaries                                             |
+| `documentation-engine`     | Documentation formats and generation boundaries                                 |
+| `security-analyzer`        | Security analysis and finding contracts                                         |
+| `dependency-analyzer`      | Dependency cycles, fan-in/fan-out metrics, and coupling findings                |
+| `shared`                   | Small, proven cross-package utilities only                                      |
+| `web`, `api`, `mcp-server` | Future application and transport composition boundaries                         |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
-The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), and Stage 5 ingestion and parsing in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md).
+The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), Stage 5 ingestion in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md), and Stage 6 discovery in [Architecture discovery and dependency analysis](docs/architecture/architecture-discovery-engine.md).
 
 ## Architecture
 
@@ -90,7 +92,7 @@ These are proposed requirements, not implemented capabilities:
 - ESLint, Prettier, and Vitest.
 - GitHub Actions for lockfile, workspace, and root quality-check validation.
 
-The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. No application runtime, APIs, plugin execution, or broader product workflows have been implemented.
+The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. Architecture detection is rule-based and reports evidence and confidence; it does not guarantee discovery of actual deployment boundaries. No APIs, plugin execution, or broader product workflows have been implemented.
 
 ## Prerequisites
 
@@ -115,7 +117,7 @@ pnpm check
 
 `pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest. `pnpm build` builds workspaces that define build scripts, including `code-analyzer`. Use `pnpm -r list --depth -1` to inspect workspace discovery. Use `pnpm exec turbo run build --dry=json` to inspect the configured task graph.
 
-The `core`, `contracts`, and `code-analyzer` packages have build and typecheck scripts. Other workspace packages remain scaffolds without task scripts. The CI Turbo command is a dry run for graph inspection only; `pnpm check` runs the root validations and available tests.
+The `core`, `contracts`, `code-analyzer`, `dependency-analyzer`, and `architecture-discovery` packages have build and typecheck scripts. Other workspace packages remain scaffolds without task scripts. The CI Turbo command is a dry run for graph inspection only; `pnpm check` runs the root validations and available tests.
 
 See [Development workflow](docs/engineering/development-workflow.md) and [Package conventions](docs/engineering/package-conventions.md) before adding a workspace.
 

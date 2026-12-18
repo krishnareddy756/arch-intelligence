@@ -7,7 +7,10 @@
     "baseUrl": ".",
     "paths": {
       "@arch-intelligence/contracts": ["packages/contracts/src/index.ts"],
-      "@arch-intelligence/core": ["packages/core/src/index.ts"]
+      "@arch-intelligence/core": ["packages/core/src/index.ts"],
+      "@arch-intelligence/code-analyzer": ["packages/code-analyzer/src/index.ts"],
+      "@arch-intelligence/dependency-analyzer": ["packages/dependency-analyzer/src/index.ts"],
+      "@arch-intelligence/architecture-discovery": ["packages/architecture-discovery/src/index.ts"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -29,6 +32,10 @@
     "packages/plugin-sdk/src/**/*.ts",
     "packages/plugin-sdk/tests/**/*.ts",
     "packages/code-analyzer/src/**/*.ts",
-    "packages/code-analyzer/tests/**/*.ts"
+    "packages/code-analyzer/tests/**/*.ts",
+    "packages/dependency-analyzer/src/**/*.ts",
+    "packages/dependency-analyzer/tests/**/*.ts",
+    "packages/architecture-discovery/src/**/*.ts",
+    "packages/architecture-discovery/tests/**/*.ts"
   ]
 }

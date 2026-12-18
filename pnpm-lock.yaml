@@ -40,7 +40,24 @@ importers:
 
   packages/ai-engine: {}
 
-  packages/architecture-discovery: {}
+  packages/architecture-discovery:
+    dependencies:
+      '@arch-intelligence/code-analyzer':
+        specifier: workspace:*
+        version: link:../code-analyzer
+      '@arch-intelligence/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@arch-intelligence/core':
+        specifier: workspace:*
+        version: link:../core
+      '@arch-intelligence/dependency-analyzer':
+        specifier: workspace:*
+        version: link:../dependency-analyzer
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
 
   packages/code-analyzer:
     dependencies:
@@ -83,7 +100,15 @@ importers:
         specifier: 22.20.8
         version: 22.20.8
 
-  packages/dependency-analyzer: {}
+  packages/dependency-analyzer:
+    dependencies:
+      '@arch-intelligence/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
 
   packages/diagram-engine: {}
 

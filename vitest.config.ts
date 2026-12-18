@@ -13,6 +13,12 @@ export default defineConfig({
       '@arch-intelligence/code-analyzer': fileURLToPath(
         new URL('./packages/code-analyzer/src/index.ts', import.meta.url),
       ),
+      '@arch-intelligence/dependency-analyzer': fileURLToPath(
+        new URL('./packages/dependency-analyzer/src/index.ts', import.meta.url),
+      ),
+      '@arch-intelligence/architecture-discovery': fileURLToPath(
+        new URL('./packages/architecture-discovery/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

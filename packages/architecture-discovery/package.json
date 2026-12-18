@@ -4,5 +4,24 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned architecture inference boundary; discovery logic is not implemented."
+  "description": "Evidence-based architecture component and dependency graph discovery.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@arch-intelligence/code-analyzer": "workspace:*",
+    "@arch-intelligence/contracts": "workspace:*",
+    "@arch-intelligence/core": "workspace:*",
+    "@arch-intelligence/dependency-analyzer": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8"
+  }
 }

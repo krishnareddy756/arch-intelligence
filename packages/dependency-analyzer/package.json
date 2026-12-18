@@ -4,5 +4,21 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned dependency graph boundary; dependency analysis is not implemented."
+  "description": "Deterministic dependency graph analysis, cycle detection, and coupling metrics.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8"
+  }
 }
