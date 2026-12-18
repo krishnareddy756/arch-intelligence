@@ -19,6 +19,9 @@ export default defineConfig({
       '@arch-intelligence/architecture-discovery': fileURLToPath(
         new URL('./packages/architecture-discovery/src/index.ts', import.meta.url),
       ),
+      '@arch-intelligence/ai-engine': fileURLToPath(
+        new URL('./packages/ai-engine/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

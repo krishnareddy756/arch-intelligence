@@ -38,7 +38,18 @@ importers:
 
   packages/agent-adapters: {}
 
-  packages/ai-engine: {}
+  packages/ai-engine:
+    dependencies:
+      '@arch-intelligence/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.8
+        version: 22.20.8
 
   packages/architecture-discovery:
     dependencies:

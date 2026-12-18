@@ -1,6 +1,6 @@
 # Arch Intelligence
 
-Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the Stage 1 monorepo foundation, Stage 2 product requirements, Stage 3 domain model/contracts, the foundational Stage 4 Plugin SDK, and the Stage 5 repository analyzer. Product features described as goals are not implemented unless explicitly identified as available below.
+Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the monorepo foundation, product requirements, shared domain contracts, a metadata-only Plugin SDK, repository analysis, architecture discovery, and the foundational AI engine. Product features described as goals are not implemented unless explicitly identified as available below.
 
 ## Vision
 
@@ -8,9 +8,9 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 6 — Architecture discovery and dependency analysis.** The `code-analyzer` package scans authorized local repositories and extracts source files, symbols, imports, exports, dependencies, and evidence for Java, TypeScript/TSX, and Python. The `dependency-analyzer` package detects cycles and high fan-in/fan-out; `architecture-discovery` maps evidence to deterministic, contract-validated components and relationships, with confidence-scored conventions and findings. The Stage 4 Plugin SDK remains metadata-only: it does not load or execute plugins.
+**Stage 7 — AI engine foundation.** The `ai-engine` package provides provider adapters for Anthropic, OpenAI, Gemini, and local Ollama, plus a host-supplied AWS Bedrock Converse transport. It prepares bounded context from validated architecture graphs and findings, enforces local-only defaults and explicit remote consent, and accepts only structured claims citing evidence included in the request. Repository analysis, dependency analysis, and architecture discovery are available as described below. The Plugin SDK remains metadata-only and does not load or execute plugins.
 
-Interactive diagrams, AI explanations, security vulnerability analysis, APIs, MCP servers, coding-agent integrations, frontend applications, plugin execution, and cloud services are not implemented. Architecture labels are heuristic candidates, not verified deployment topology.
+Interactive diagram editing, security vulnerability analysis, APIs, MCP servers, coding-agent integrations, frontend applications, plugin execution, and cloud services are not implemented. AI output is not proof of claim correctness: evidence identifiers are validated, but semantic correctness requires user review. Architecture labels are heuristic candidates, not verified deployment topology.
 
 The package names below describe intended ownership, not implemented capabilities.
 
@@ -25,6 +25,7 @@ packages/
   code-analyzer/      Safe local repository ingestion and static Java/TypeScript/Python analysis
   dependency-analyzer/ Cycle detection and dependency coupling analysis
   architecture-discovery/ Evidence-backed architecture component and graph discovery
+  ai-engine/          Evidence-grounded provider adapters and architecture responses
   ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
 skills/               Agent skill documentation; no executable integrations
@@ -56,7 +57,7 @@ docs/
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
-The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), Stage 5 ingestion in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md), and Stage 6 discovery in [Architecture discovery and dependency analysis](docs/architecture/architecture-discovery-engine.md).
+The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), repository ingestion in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md), architecture discovery in [Architecture discovery and dependency analysis](docs/architecture/architecture-discovery-engine.md), and AI behavior in [AI engine and architecture intelligence](docs/architecture/ai-engine.md).
 
 ## Architecture
 

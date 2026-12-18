@@ -1,6 +1,6 @@
 # Package dependencies
 
-**Status:** `core -> contracts`, `plugin-sdk -> core/contracts`, `code-analyzer -> core/contracts`, `dependency-analyzer -> contracts`, and `architecture-discovery -> code-analyzer/dependency-analyzer/core/contracts` are implemented. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
+**Status:** `core -> contracts`, `plugin-sdk -> core/contracts`, `code-analyzer -> core/contracts`, `dependency-analyzer -> contracts`, `architecture-discovery -> code-analyzer/dependency-analyzer/core/contracts`, and `ai-engine -> contracts` are implemented. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
 
 Dependencies point inward toward stable domain concepts and contracts. An edge not listed below is disallowed unless a reviewed ADR updates this document.
 

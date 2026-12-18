@@ -1,6 +1,6 @@
 # Monorepo structure
 
-**Status:** The workspace layout is established; package implementations remain planned.
+**Status:** The workspace layout is established. Core contracts, plugin SDK contracts, repository analysis, dependency analysis, architecture discovery, and the foundational AI engine are implemented; other listed packages remain planned.
 
 ```text
 apps/
@@ -10,10 +10,10 @@ apps/
 packages/
   core/                Application-independent domain and ports
   contracts/           Shared runtime and type contracts
-  code-analyzer/       Future language analysis
-  architecture-discovery/ Future architecture inference
+  code-analyzer/       Local repository scanning and static Java/TypeScript/Python analysis
+  architecture-discovery/ Evidence-backed architecture graph assembly
   diagram-engine/      Future renderer-independent diagram model
-  ai-engine/           Future provider-independent AI boundary
+  ai-engine/           Provider-independent architecture AI orchestration and adapters
   plugin-sdk/          Future public extension API
   agent-adapters/      Future coding-agent adapters
   documentation-engine/ Future documentation generation
@@ -36,10 +36,10 @@ The `apps/*`, `packages/*`, and `plugins/*` globs are workspace discovery patter
 | ------------------------ | ------------------------------------------------------------------------------ |
 | `core`                   | Domain concepts, application-independent orchestration abstractions, and ports |
 | `contracts`              | Shared schemas, request/response shapes, and inter-package contracts           |
-| `code-analyzer`          | Future source-language analysis abstractions and implementations               |
-| `architecture-discovery` | Future component/relationship inference and architecture graph assembly        |
+| `code-analyzer`          | Local repository scanning and static source-language analysis                  |
+| `architecture-discovery` | Evidence-backed component/relationship discovery and graph assembly            |
 | `diagram-engine`         | Renderer-independent diagram representation and generation boundaries          |
-| `ai-engine`              | Provider-independent model and orchestration boundaries                        |
+| `ai-engine`              | Evidence-grounded, provider-independent model and orchestration boundary       |
 | `plugin-sdk`             | Versioned extension metadata, capabilities, and lifecycle contracts            |
 | `agent-adapters`         | Coding-agent integration and capability adapters                               |
 | `documentation-engine`   | Documentation formats and generation boundaries                                |

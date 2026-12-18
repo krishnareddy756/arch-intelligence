@@ -55,7 +55,7 @@ Monitoring, hosted collaboration, notifications, and plugin distribution require
 2. Is the first local application a desktop shell, a local web/API process, or another packaging model? Stage 1 has app boundaries but no launcher or deployment decision.
 3. How will private GitHub access work, and where will credentials be stored? How will local-first retrieval and revocation be verified?
 4. Who owns the versioned architecture graph schema, stable identity algorithm, provenance format, and analyzer-version migration?
-5. Where do concrete AI provider adapters live? `ai-engine` is specified as provider-neutral, but no provider-adapter package/boundary is assigned.
+5. Which provider model/version combinations should be officially supported, and what UI should communicate data-transfer consent and provider retention policies? The initial adapters live behind the `ai-engine` boundary; they do not establish production support or a consent UI.
 6. Which MCP transport and authentication model are supported, and what is the exact read-only tool/resource surface?
 7. What isolation model, review process, and publishing policy will apply to plugins? A package directory is not a security sandbox.
 8. Which vulnerability/advisory sources, license data, freshness rules, and offline behavior are acceptable?

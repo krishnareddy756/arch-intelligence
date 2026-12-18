@@ -1,6 +1,6 @@
 # ADR-005: Provider-agnostic AI architecture
 
-- **Status:** Proposed and provisional; no provider integration has been selected or validated.
+- **Status:** Accepted; foundational provider-neutral contracts and mocked provider adapters are implemented in `packages/ai-engine`.
 - **Date:** 2026-12-17
 
 ## Context
@@ -9,7 +9,7 @@ The product vision includes AI-assisted explanations and recommendations, with o
 
 ## Decision
 
-Keep provider-neutral request, response, capability, cancellation, and error contracts at the `ai-engine` boundary. Implement vendor or local-model clients as adapters behind those contracts. Domain packages must not depend on provider SDKs. Cloud use and repository data transfer must be explicit and user-controlled.
+Keep provider-neutral request, response, capability, cancellation, and error contracts at the `ai-engine` boundary. Implement vendor or local-model clients as adapters behind those contracts. Domain packages must not depend on provider SDKs. Cloud use and repository data transfer must be explicit and user-controlled. The engine defaults to local-only operation and requires explicit per-request consent for remote processing. Credentials are resolved by the host from references, not embedded in model configuration. Bedrock uses a host-provided Converse transport rather than owning AWS credential-chain setup.
 
 ## Alternatives considered
 
@@ -20,8 +20,9 @@ Keep provider-neutral request, response, capability, cancellation, and error con
 ## Consequences
 
 - A provider-neutral interface must represent meaningful capability differences without falsely claiming equivalence.
-- Credential handling, data disclosure, retries, cost limits, and local model behavior require separate decisions before implementation.
-- No AI SDK or provider adapter is added in this stage.
+- The initial adapters cover Anthropic, OpenAI, Gemini, Ollama, and an injected Bedrock Converse transport. They do not provide automatic model routing or live capability discovery.
+- Timeouts, bounded retries, context budgeting, structured claim validation, and evidence-ID validation are implemented. Cost accounting, tokenization accuracy, semantic claim verification, UI consent flows, and deployment-specific data disclosure remain future work.
+- Provider behavior is covered with mocked tests; no paid API or external provider SDK is required.
 
 ## Trade-offs
 

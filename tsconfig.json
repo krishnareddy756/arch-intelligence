@@ -10,7 +10,8 @@
       "@arch-intelligence/core": ["packages/core/src/index.ts"],
       "@arch-intelligence/code-analyzer": ["packages/code-analyzer/src/index.ts"],
       "@arch-intelligence/dependency-analyzer": ["packages/dependency-analyzer/src/index.ts"],
-      "@arch-intelligence/architecture-discovery": ["packages/architecture-discovery/src/index.ts"]
+      "@arch-intelligence/architecture-discovery": ["packages/architecture-discovery/src/index.ts"],
+      "@arch-intelligence/ai-engine": ["packages/ai-engine/src/index.ts"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -36,6 +37,8 @@
     "packages/dependency-analyzer/src/**/*.ts",
     "packages/dependency-analyzer/tests/**/*.ts",
     "packages/architecture-discovery/src/**/*.ts",
-    "packages/architecture-discovery/tests/**/*.ts"
+    "packages/architecture-discovery/tests/**/*.ts",
+    "packages/ai-engine/src/**/*.ts",
+    "packages/ai-engine/tests/**/*.ts"
   ]
 }
