@@ -4,5 +4,18 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned shared schemas and inter-package contracts; no runtime implementation exists."
+  "description": "Versioned domain schemas and transport contracts.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  }
 }

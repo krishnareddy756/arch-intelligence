@@ -1,0 +1,36 @@
+export {
+  createAnalysisRunId,
+  createArchitectureComponentId,
+  createArchitectureGraphId,
+  createArchitectureRelationshipId,
+  createCodeSymbolId,
+  createDiagramEdgeId,
+  createDiagramId,
+  createDiagramNodeId,
+  createEvidenceId,
+  createFindingId,
+  createRepositoryId,
+  createSourceFileId,
+  createStableId,
+  normalizeRepositoryPath,
+} from './identifiers.js';
+export { validateDiagramAgainstGraph } from './diagram-validation.js';
+export type { DiagramValidationIssue } from './diagram-validation.js';
+export type {
+  AnalysisRun,
+  ArchitectureComponent,
+  ArchitectureGraph,
+  ArchitectureRelationship,
+  CodeSymbol,
+  Diagram,
+  DiagramEdge,
+  DiagramNode,
+  Evidence,
+  EvidenceLocator,
+  Finding,
+  PluginMetadata,
+  Provenance,
+  Repository,
+  RepositorySource,
+  SourceFile,
+} from './domain/models.js';

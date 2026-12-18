@@ -1,6 +1,6 @@
 # Package conventions
 
-These conventions apply when a workspace gains real implementation. Current package manifests are private scaffolds without scripts, dependencies, or entry points.
+These conventions apply when a workspace gains implementation. `core` and `contracts` now contain initial source, build/typecheck scripts, and public exports; most other workspaces remain private scaffolds.
 
 ## Identity and publication
 

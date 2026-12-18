@@ -4,5 +4,21 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned application-independent domain model and ports; no runtime implementation exists."
+  "description": "Application-independent domain model types and deterministic identity utilities.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8"
+  }
 }

@@ -1,6 +1,6 @@
 # Package dependencies
 
-**Status:** Provisional rules for future implementation. The current packages contain manifests only, so no dependency edges are implemented.
+**Status:** The `core -> contracts` dependency is implemented for the initial domain model. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
 
 Dependencies point inward toward stable domain concepts and contracts. An edge not listed below is disallowed unless a reviewed ADR updates this document.
 

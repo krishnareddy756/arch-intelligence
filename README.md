@@ -1,6 +1,6 @@
 # Arch Intelligence
 
-Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository currently contains the Stage 1 monorepo and architecture foundation only; product features described as goals are not implemented.
+Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the Stage 1 monorepo foundation, Stage 2 product requirements, and the initial Stage 3 domain model/contracts. Product features described as goals are not implemented.
 
 ## Vision
 
@@ -8,7 +8,7 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 2 — product requirements and specification.** Stage 1 established the workspace manifests, proposed package boundaries, architecture decisions, and CI foundation. Stage 2 documents personas, requirements, user journeys, acceptance criteria, and a proposed roadmap. App and package workspaces still contain private metadata manifests only. There are no application screens, APIs, MCP servers, analyzers, AI providers, plugin runtime, diagram rendering, or other product behavior.
+**Stage 3 — core domain model and shared contracts.** Stage 1 established the workspace foundation, package boundaries, architecture decisions, and CI. Stage 2 documents personas, requirements, user journeys, acceptance criteria, and a proposed roadmap. Stage 3 adds versioned Zod schemas and shared types in `contracts`, plus deterministic identity and diagram-reference utilities in `core`. There are still no application screens, APIs, MCP servers, analyzers, AI providers, plugin runtime, diagram rendering, or other product behavior.
 
 The package names below describe intended ownership, not implemented capabilities.
 
@@ -16,7 +16,10 @@ The package names below describe intended ownership, not implemented capabilitie
 
 ```text
 apps/                 Future web, API, and MCP application boundaries
-packages/             Domain, contract, analyzer, adapter, and SDK workspaces
+packages/
+  core/               Domain types, deterministic identifiers, graph/diagram checks
+  contracts/          Versioned Zod domain schemas and transport contracts
+  ...                 Future analyzer, adapter, and SDK workspaces
 plugins/              Future plugin workspaces; none implemented
 skills/               Agent skill documentation; no executable integrations
 docs/
@@ -31,7 +34,7 @@ docs/
 
 | Workspace                  | Intended responsibility                                               |
 | -------------------------- | --------------------------------------------------------------------- |
-| `core`                     | Application-independent domain concepts and ports                     |
+| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation |
 | `contracts`                | Shared schemas and inter-package contracts                            |
 | `code-analyzer`            | Future source-language analysis                                       |
 | `architecture-discovery`   | Future architecture inference and graph assembly                      |
@@ -46,6 +49,8 @@ docs/
 | `web`, `api`, `mcp-server` | Future application and transport composition boundaries               |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
+
+The initial implemented domain model and contract boundaries are described in [Core domain model and shared contracts](docs/architecture/domain-model.md).
 
 ## Architecture
 
@@ -81,7 +86,7 @@ These are proposed requirements, not implemented capabilities:
 - ESLint, Prettier, and Vitest.
 - GitHub Actions for lockfile, workspace, and root quality-check validation.
 
-No product runtime dependencies have been added to the package scaffolds.
+The contracts package uses Zod for runtime schema validation. No application runtime, APIs, or product workflows have been implemented.
 
 ## Prerequisites
 
@@ -106,7 +111,7 @@ pnpm check
 
 `pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest. Use `pnpm -r list --depth -1` to inspect workspace discovery. Use `pnpm exec turbo run build --dry=json` to inspect the configured task graph.
 
-Workspace packages intentionally have no task scripts or source entry points yet. Turbo may list these packages in scope, but it warns when no task scripts execute and reports `0 successful, 0 total`; that is not a successful build. The CI Turbo command is a dry run for graph inspection only. `pnpm check` runs the real root validations. Do not add no-op scripts to make an empty build appear successful. Add real package tasks when corresponding implementation exists. The initial Vitest run finds no tests; that validates setup only and is not test coverage.
+The `core` and `contracts` packages now have build and typecheck scripts with focused tests. Other workspace packages remain scaffolds without task scripts; Turbo may list these packages in scope, but it warns when no task scripts execute and reports `0 successful, 0 total` for those packages. That is not a successful build. The CI Turbo command is a dry run for graph inspection only. `pnpm check` runs the root validations and available tests.
 
 See [Development workflow](docs/engineering/development-workflow.md) and [Package conventions](docs/engineering/package-conventions.md) before adding a workspace.
 
