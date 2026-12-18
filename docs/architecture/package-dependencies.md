@@ -1,6 +1,6 @@
 # Package dependencies
 
-**Status:** The `core -> contracts` and `plugin-sdk -> core/contracts` dependencies are implemented. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
+**Status:** `core -> contracts`, `plugin-sdk -> core/contracts`, and `code-analyzer -> core/contracts` are implemented. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
 
 Dependencies point inward toward stable domain concepts and contracts. An edge not listed below is disallowed unless a reviewed ADR updates this document.
 

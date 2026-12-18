@@ -10,6 +10,9 @@ export default defineConfig({
       '@arch-intelligence/core': fileURLToPath(
         new URL('./packages/core/src/index.ts', import.meta.url),
       ),
+      '@arch-intelligence/code-analyzer': fileURLToPath(
+        new URL('./packages/code-analyzer/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

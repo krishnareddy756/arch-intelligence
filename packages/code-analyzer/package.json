@@ -4,5 +4,26 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned language-analysis boundary; parsing and repository scanning are not implemented."
+  "description": "Safe repository ingestion and static analysis for Java, TypeScript, and Python.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*",
+    "@arch-intelligence/core": "workspace:*",
+    "picomatch": "4.0.3",
+    "tree-sitter-wasms": "0.1.13",
+    "web-tree-sitter": "0.20.8"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/picomatch": "4.0.2"
+  }
 }

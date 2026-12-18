@@ -27,6 +27,8 @@
     "packages/contracts/src/**/*.ts",
     "packages/contracts/tests/**/*.ts",
     "packages/plugin-sdk/src/**/*.ts",
-    "packages/plugin-sdk/tests/**/*.ts"
+    "packages/plugin-sdk/tests/**/*.ts",
+    "packages/code-analyzer/src/**/*.ts",
+    "packages/code-analyzer/tests/**/*.ts"
   ]
 }

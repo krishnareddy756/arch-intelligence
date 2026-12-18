@@ -70,4 +70,10 @@ export type {
   GetArchitectureGraphRequest,
   GetArchitectureGraphResponse,
 } from './schemas/transport.js';
-export type { EntityIdKind, JsonValue, StableId } from './schemas/primitives.js';
+export type {
+  EntityIdKind,
+  JsonValue,
+  SourceRange,
+  SourcePosition,
+  StableId,
+} from './schemas/primitives.js';

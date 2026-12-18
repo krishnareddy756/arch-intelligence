@@ -1,6 +1,6 @@
 # Arch Intelligence
 
-Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the Stage 1 monorepo foundation, Stage 2 product requirements, Stage 3 domain model/contracts, and the foundational Stage 4 Plugin SDK. Product features described as goals are not implemented.
+Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the Stage 1 monorepo foundation, Stage 2 product requirements, Stage 3 domain model/contracts, the foundational Stage 4 Plugin SDK, and the Stage 5 repository analyzer. Product features described as goals are not implemented unless explicitly identified as available below.
 
 ## Vision
 
@@ -8,7 +8,9 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 4 — Plugin SDK and extension architecture.** Stage 3 established versioned domain schemas and shared types in `contracts`, plus deterministic identity and diagram-reference utilities in `core`. Stage 4 adds versioned plugin manifests, configuration and permission validation, compatibility checks, a metadata-only registry, and lifecycle contracts. There are still no application screens, APIs, MCP servers, analyzers, AI integrations, plugin loader/runtime, diagram rendering, or other product behavior.
+**Stage 5 — Repository ingestion and static code analysis.** The `code-analyzer` package now scans an authorized local repository and extracts source files, symbols, imports, exports, dependencies, and evidence for Java, TypeScript/TSX, and Python. It includes configurable path filters and resource limits, incremental content-hash caching, and structured diagnostics, logs, and metrics. The `core` and `contracts` packages provide shared domain records, schemas, and stable identifiers. The Stage 4 Plugin SDK remains metadata-only: it does not load or execute plugins.
+
+Architecture inference, interactive diagrams, AI explanations, security/dependency risk analysis, APIs, MCP servers, coding-agent integrations, frontend applications, plugin execution, and cloud services are not implemented.
 
 The package names below describe intended ownership, not implemented capabilities.
 
@@ -20,6 +22,7 @@ packages/
   core/               Domain types, deterministic identifiers, graph/diagram checks
   contracts/          Versioned Zod domain schemas and transport contracts
   plugin-sdk/         Plugin metadata, validation, compatibility, and lifecycle contracts
+  code-analyzer/      Safe local repository ingestion and static Java/TypeScript/Python analysis
   ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
 skills/               Agent skill documentation; no executable integrations
@@ -33,25 +36,25 @@ docs/
 
 ### Package responsibilities
 
-| Workspace                  | Intended responsibility                                                       |
-| -------------------------- | ----------------------------------------------------------------------------- |
-| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation         |
-| `contracts`                | Shared schemas and inter-package contracts                                    |
-| `code-analyzer`            | Future source-language analysis                                               |
-| `architecture-discovery`   | Future architecture inference and graph assembly                              |
-| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries         |
-| `ai-engine`                | Provider-independent AI contracts and orchestration boundary                  |
-| `plugin-sdk`               | Versioned plugin manifests, validation, registration, and lifecycle contracts |
-| `agent-adapters`           | Coding-agent integration boundaries                                           |
-| `documentation-engine`     | Documentation formats and generation boundaries                               |
-| `security-analyzer`        | Security analysis and finding contracts                                       |
-| `dependency-analyzer`      | Dependency graph and analysis boundary                                        |
-| `shared`                   | Small, proven cross-package utilities only                                    |
-| `web`, `api`, `mcp-server` | Future application and transport composition boundaries                       |
+| Workspace                  | Intended responsibility                                                        |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation          |
+| `contracts`                | Shared schemas and inter-package contracts                                     |
+| `code-analyzer`            | Local repository scanning and static Java, TypeScript/TSX, and Python analysis |
+| `architecture-discovery`   | Future architecture inference and graph assembly                               |
+| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries          |
+| `ai-engine`                | Provider-independent AI contracts and orchestration boundary                   |
+| `plugin-sdk`               | Versioned plugin manifests, validation, registration, and lifecycle contracts  |
+| `agent-adapters`           | Coding-agent integration boundaries                                            |
+| `documentation-engine`     | Documentation formats and generation boundaries                                |
+| `security-analyzer`        | Security analysis and finding contracts                                        |
+| `dependency-analyzer`      | Dependency graph and analysis boundary                                         |
+| `shared`                   | Small, proven cross-package utilities only                                     |
+| `web`, `api`, `mcp-server` | Future application and transport composition boundaries                        |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
-The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), and the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md).
+The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), and Stage 5 ingestion and parsing in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md).
 
 ## Architecture
 
@@ -87,7 +90,7 @@ These are proposed requirements, not implemented capabilities:
 - ESLint, Prettier, and Vitest.
 - GitHub Actions for lockfile, workspace, and root quality-check validation.
 
-The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. No application runtime, APIs, plugin execution, or product workflows have been implemented.
+The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. No application runtime, APIs, plugin execution, or broader product workflows have been implemented.
 
 ## Prerequisites
 
@@ -110,9 +113,9 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest. Use `pnpm -r list --depth -1` to inspect workspace discovery. Use `pnpm exec turbo run build --dry=json` to inspect the configured task graph.
+`pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest. `pnpm build` builds workspaces that define build scripts, including `code-analyzer`. Use `pnpm -r list --depth -1` to inspect workspace discovery. Use `pnpm exec turbo run build --dry=json` to inspect the configured task graph.
 
-The `core` and `contracts` packages now have build and typecheck scripts with focused tests. Other workspace packages remain scaffolds without task scripts; Turbo may list these packages in scope, but it warns when no task scripts execute and reports `0 successful, 0 total` for those packages. That is not a successful build. The CI Turbo command is a dry run for graph inspection only. `pnpm check` runs the root validations and available tests.
+The `core`, `contracts`, and `code-analyzer` packages have build and typecheck scripts. Other workspace packages remain scaffolds without task scripts. The CI Turbo command is a dry run for graph inspection only; `pnpm check` runs the root validations and available tests.
 
 See [Development workflow](docs/engineering/development-workflow.md) and [Package conventions](docs/engineering/package-conventions.md) before adding a workspace.
 
