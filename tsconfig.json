@@ -44,6 +44,7 @@
     "packages/ai-engine/tests/**/*.ts",
     "packages/diagram-engine/src/**/*.ts",
     "packages/diagram-engine/tests/**/*.ts",
+    "apps/api/src/**/*.ts",
     "apps/web/src/**/*.ts",
     "apps/web/src/**/*.tsx"
   ]

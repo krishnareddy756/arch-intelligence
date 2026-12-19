@@ -4,5 +4,33 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned API application boundary; no HTTP endpoints or runtime behavior are implemented."
+  "description": "Local application API for Arch Intelligence.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/server.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "@arch-intelligence/ai-engine": "workspace:*",
+    "@arch-intelligence/architecture-discovery": "workspace:*",
+    "@arch-intelligence/code-analyzer": "workspace:*",
+    "@arch-intelligence/contracts": "workspace:*",
+    "@arch-intelligence/core": "workspace:*",
+    "@arch-intelligence/diagram-engine": "workspace:*",
+    "pg": "8.16.3",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/pg": "8.15.5",
+    "tsx": "4.20.6"
+  }
 }

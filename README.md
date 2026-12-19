@@ -1,6 +1,6 @@
 # Arch Intelligence
 
-Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the monorepo foundation, product requirements, shared domain contracts, a metadata-only Plugin SDK, repository analysis, architecture discovery, an AI engine foundation, and a diagram engine with a controlled-data visualization preview. Product features described as goals are not implemented unless explicitly identified as available below.
+Arch Intelligence is a local-first application for understanding software architecture. This repository contains the monorepo, shared domain contracts, repository analysis and discovery packages, the backend API, a React architecture workspace, PostgreSQL persistence, and provider-agnostic AI orchestration.
 
 ## Vision
 
@@ -8,16 +8,19 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 8 — Diagram engine and visualization foundation.** The `diagram-engine` package transforms validated architecture graphs into stable, renderer-independent diagrams, supports C4, component, dependency, UML class-inventory, and relationship-flow views, and accepts explicit authored specifications for sequence, RAG, and agent workflow diagrams. It exports Mermaid and supports deterministic layouts and serializable local edits. `apps/web` is a React Flow preview with search, node/edge inspection, evidence-locator navigation, annotations, pan/zoom/minimap, and SVG/PNG export. The UI uses a clearly labeled illustrative fixture only; it is not connected to real repository analysis. Stage 7 AI foundations remain provider-agnostic, consent-gated, and evidence-ID validated. The Plugin SDK remains metadata-only.
+**Stage 9 — Backend, database, and application integration.** The Node API provides versioned project and repository registration, asynchronous local analysis, graph and diagram retrieval/editing, local-AI questions and recommendations, preferences, and health/readiness endpoints. `apps/web` connects to the API for repository selection, analysis progress, graph visualization, component inspection, evidence locators, and persisted annotations. PostgreSQL stores application metadata and analysis results; raw source code is not persisted by default. AI calls use the configured local Ollama provider only.
 
-Repository selection/ingestion from the UI, persisted diagram editing, symbol-level UML relationships, data lineage, security vulnerability analysis, APIs, MCP servers, coding-agent integrations, plugin execution, and cloud services are not implemented. AI output is not proof of claim correctness: evidence identifiers are validated, but semantic correctness requires user review. Architecture labels are heuristic candidates, not verified deployment topology.
+The runtime is local and single-user. Authentication, multi-user isolation, run cancellation/recovery, repository deletion, cloud services, MCP, agent integrations, and plugin execution are not implemented. Analysis output and AI responses remain heuristic/evidence-based and require user review; graph labels are not verified deployment topology.
 
 The package names below describe ownership; see the status above and package documents for implemented capabilities and current limitations.
 
 ## Repository structure
 
 ```text
-apps/                 Web visualization preview; future API and MCP boundaries
+apps/
+  api/                Versioned local HTTP API, PostgreSQL persistence, and migrations
+  web/                React architecture workspace connected to the API
+  mcp-server/         Future MCP boundary; no server behavior implemented
 packages/
   core/               Domain types, deterministic identifiers, graph/diagram checks
   contracts/          Versioned Zod domain schemas and transport contracts
@@ -54,8 +57,9 @@ docs/
 | `security-analyzer`      | Security analysis and finding contracts                                         |
 | `dependency-analyzer`    | Dependency cycles, fan-in/fan-out metrics, and coupling findings                |
 | `shared`                 | Small, proven cross-package utilities only                                      |
-| `web`                    | Controlled-data React Flow architecture visualization preview                   |
-| `api`, `mcp-server`      | Future application and transport composition boundaries                         |
+| `web`                    | React Flow architecture workspace connected to the local API                    |
+| `api`                    | Versioned HTTP transport and PostgreSQL persistence                             |
+| `mcp-server`             | Future transport boundary; not implemented                                      |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
@@ -95,7 +99,7 @@ These are proposed requirements, not implemented capabilities:
 - ESLint, Prettier, and Vitest.
 - GitHub Actions for lockfile, workspace, and root quality-check validation.
 
-The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. Architecture detection is rule-based and reports evidence and confidence; it does not guarantee discovery of actual deployment boundaries. No APIs, plugin execution, or broader product workflows have been implemented.
+The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The API validates requests with Zod, binds only to loopback, and composes the existing analyzer, discovery, AI, and diagram packages. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. Architecture detection is rule-based and reports evidence and confidence; it does not guarantee discovery of actual deployment boundaries.
 
 ## Prerequisites
 
@@ -115,12 +119,15 @@ npm install --global pnpm@10
 git clone https://github.com/krishnareddy756/arch-intelligence.git
 Set-Location arch-intelligence
 pnpm install --frozen-lockfile
-pnpm check
+Copy-Item apps\api\.env.example apps\api\.env
+docker compose up -d postgres
+pnpm build
+pnpm dev
 ```
 
-`pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest. `pnpm build` builds workspaces that define build scripts, including `code-analyzer`. Use `pnpm -r list --depth -1` to inspect workspace discovery. Use `pnpm exec turbo run build --dry=json` to inspect the configured task graph.
+Open `http://127.0.0.1:5173`. Create a project, register a local repository using its absolute path, and start analysis. The API applies database migrations on startup. `pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest; `pnpm build` builds configured workspaces.
 
-The `core`, `contracts`, `code-analyzer`, `dependency-analyzer`, and `architecture-discovery` packages have build and typecheck scripts. Other workspace packages remain scaffolds without task scripts. The CI Turbo command is a dry run for graph inspection only; `pnpm check` runs the root validations and available tests.
+See [Application runtime](docs/architecture/application-runtime.md) for Windows setup, API endpoints, PostgreSQL schema, local AI settings, security limits, and known runtime limitations.
 
 See [Development workflow](docs/engineering/development-workflow.md) and [Package conventions](docs/engineering/package-conventions.md) before adding a workspace.
 
