@@ -22,6 +22,9 @@ export default defineConfig({
       '@arch-intelligence/ai-engine': fileURLToPath(
         new URL('./packages/ai-engine/src/index.ts', import.meta.url),
       ),
+      '@arch-intelligence/diagram-engine': fileURLToPath(
+        new URL('./packages/diagram-engine/src/index.ts', import.meta.url),
+      ),
     },
   },
   test: {

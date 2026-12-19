@@ -4,5 +4,22 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned renderer-independent diagram boundary; diagram generation is not implemented."
+  "description": "Renderer-independent architecture diagram generation, layout, and export.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*",
+    "@arch-intelligence/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8"
+  }
 }

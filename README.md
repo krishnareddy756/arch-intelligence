@@ -1,6 +1,6 @@
 # Arch Intelligence
 
-Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the monorepo foundation, product requirements, shared domain contracts, a metadata-only Plugin SDK, repository analysis, architecture discovery, and the foundational AI engine. Product features described as goals are not implemented unless explicitly identified as available below.
+Arch Intelligence is an early-stage, extensible platform project intended to help developers understand software architecture. This repository contains the monorepo foundation, product requirements, shared domain contracts, a metadata-only Plugin SDK, repository analysis, architecture discovery, an AI engine foundation, and a diagram engine with a controlled-data visualization preview. Product features described as goals are not implemented unless explicitly identified as available below.
 
 ## Vision
 
@@ -8,16 +8,16 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 7 — AI engine foundation.** The `ai-engine` package provides provider adapters for Anthropic, OpenAI, Gemini, and local Ollama, plus a host-supplied AWS Bedrock Converse transport. It prepares bounded context from validated architecture graphs and findings, enforces local-only defaults and explicit remote consent, and accepts only structured claims citing evidence included in the request. Repository analysis, dependency analysis, and architecture discovery are available as described below. The Plugin SDK remains metadata-only and does not load or execute plugins.
+**Stage 8 — Diagram engine and visualization foundation.** The `diagram-engine` package transforms validated architecture graphs into stable, renderer-independent diagrams, supports C4, component, dependency, UML class-inventory, and relationship-flow views, and accepts explicit authored specifications for sequence, RAG, and agent workflow diagrams. It exports Mermaid and supports deterministic layouts and serializable local edits. `apps/web` is a React Flow preview with search, node/edge inspection, evidence-locator navigation, annotations, pan/zoom/minimap, and SVG/PNG export. The UI uses a clearly labeled illustrative fixture only; it is not connected to real repository analysis. Stage 7 AI foundations remain provider-agnostic, consent-gated, and evidence-ID validated. The Plugin SDK remains metadata-only.
 
-Interactive diagram editing, security vulnerability analysis, APIs, MCP servers, coding-agent integrations, frontend applications, plugin execution, and cloud services are not implemented. AI output is not proof of claim correctness: evidence identifiers are validated, but semantic correctness requires user review. Architecture labels are heuristic candidates, not verified deployment topology.
+Repository selection/ingestion from the UI, persisted diagram editing, symbol-level UML relationships, data lineage, security vulnerability analysis, APIs, MCP servers, coding-agent integrations, plugin execution, and cloud services are not implemented. AI output is not proof of claim correctness: evidence identifiers are validated, but semantic correctness requires user review. Architecture labels are heuristic candidates, not verified deployment topology.
 
-The package names below describe intended ownership, not implemented capabilities.
+The package names below describe ownership; see the status above and package documents for implemented capabilities and current limitations.
 
 ## Repository structure
 
 ```text
-apps/                 Future web, API, and MCP application boundaries
+apps/                 Web visualization preview; future API and MCP boundaries
 packages/
   core/               Domain types, deterministic identifiers, graph/diagram checks
   contracts/          Versioned Zod domain schemas and transport contracts
@@ -26,6 +26,7 @@ packages/
   dependency-analyzer/ Cycle detection and dependency coupling analysis
   architecture-discovery/ Evidence-backed architecture component and graph discovery
   ai-engine/          Evidence-grounded provider adapters and architecture responses
+  diagram-engine/     Renderer-independent graph-to-diagram transforms and exports
   ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
 skills/               Agent skill documentation; no executable integrations
@@ -39,25 +40,26 @@ docs/
 
 ### Package responsibilities
 
-| Workspace                  | Intended responsibility                                                         |
-| -------------------------- | ------------------------------------------------------------------------------- |
-| `core`                     | Domain types, deterministic identifiers, and graph/diagram validation           |
-| `contracts`                | Shared schemas and inter-package contracts                                      |
-| `code-analyzer`            | Local repository scanning and static Java, TypeScript/TSX, and Python analysis  |
-| `architecture-discovery`   | Evidence-backed components, dependency relationships, and architecture findings |
-| `diagram-engine`           | Renderer-independent diagram representation and generation boundaries           |
-| `ai-engine`                | Provider-independent AI contracts and orchestration boundary                    |
-| `plugin-sdk`               | Versioned plugin manifests, validation, registration, and lifecycle contracts   |
-| `agent-adapters`           | Coding-agent integration boundaries                                             |
-| `documentation-engine`     | Documentation formats and generation boundaries                                 |
-| `security-analyzer`        | Security analysis and finding contracts                                         |
-| `dependency-analyzer`      | Dependency cycles, fan-in/fan-out metrics, and coupling findings                |
-| `shared`                   | Small, proven cross-package utilities only                                      |
-| `web`, `api`, `mcp-server` | Future application and transport composition boundaries                         |
+| Workspace                | Intended responsibility                                                         |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `core`                   | Domain types, deterministic identifiers, and graph/diagram validation           |
+| `contracts`              | Shared schemas and inter-package contracts                                      |
+| `code-analyzer`          | Local repository scanning and static Java, TypeScript/TSX, and Python analysis  |
+| `architecture-discovery` | Evidence-backed components, dependency relationships, and architecture findings |
+| `diagram-engine`         | Renderer-independent diagrams, deterministic layout, Mermaid and serialization  |
+| `ai-engine`              | Provider-independent AI contracts and orchestration boundary                    |
+| `plugin-sdk`             | Versioned plugin manifests, validation, registration, and lifecycle contracts   |
+| `agent-adapters`         | Coding-agent integration boundaries                                             |
+| `documentation-engine`   | Documentation formats and generation boundaries                                 |
+| `security-analyzer`      | Security analysis and finding contracts                                         |
+| `dependency-analyzer`    | Dependency cycles, fan-in/fan-out metrics, and coupling findings                |
+| `shared`                 | Small, proven cross-package utilities only                                      |
+| `web`                    | Controlled-data React Flow architecture visualization preview                   |
+| `api`, `mcp-server`      | Future application and transport composition boundaries                         |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
-The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), repository ingestion in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md), architecture discovery in [Architecture discovery and dependency analysis](docs/architecture/architecture-discovery-engine.md), and AI behavior in [AI engine and architecture intelligence](docs/architecture/ai-engine.md).
+The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), repository ingestion in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md), architecture discovery in [Architecture discovery and dependency analysis](docs/architecture/architecture-discovery-engine.md), AI behavior in [AI engine and architecture intelligence](docs/architecture/ai-engine.md), and diagrams/UI in [Diagram engine and visualization](docs/architecture/diagram-visualization.md).
 
 ## Architecture
 

@@ -20,6 +20,12 @@ describe('stable identifiers', () => {
     expect(createStableId('source-file', ['https://example.test/team/repo'])).not.toBe(first);
   });
 
+  it('preserves the existing SHA-256 identifier format across browser and Node runtimes', () => {
+    expect(createStableId('repository', ['fixture'])).toBe(
+      'repository_31d354634c3707aef534db5abe160df6708a910a67c694e73e4125858f4d872b',
+    );
+  });
+
   it('normalizes Windows separators and Unicode paths before hashing', () => {
     expect(normalizeRepositoryPath('.\\src\\cafe\u0301.ts')).toBe('src/café.ts');
     expect(createSourceFileId(createRepositoryId('repo-key'), 'src\\index.ts')).toBe(

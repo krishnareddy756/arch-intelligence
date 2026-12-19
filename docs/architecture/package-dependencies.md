@@ -1,6 +1,6 @@
 # Package dependencies
 
-**Status:** `core -> contracts`, `plugin-sdk -> core/contracts`, `code-analyzer -> core/contracts`, `dependency-analyzer -> contracts`, `architecture-discovery -> code-analyzer/dependency-analyzer/core/contracts`, and `ai-engine -> contracts` are implemented. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
+**Status:** `core -> contracts`, `plugin-sdk -> core/contracts`, `code-analyzer -> core/contracts`, `dependency-analyzer -> contracts`, `architecture-discovery -> code-analyzer/dependency-analyzer/core/contracts`, `ai-engine -> contracts`, `diagram-engine -> contracts/core`, and `apps/web -> contracts/core/diagram-engine` are implemented. Other listed package edges remain provisional and should be introduced only with their corresponding implementations.
 
 Dependencies point inward toward stable domain concepts and contracts. An edge not listed below is disallowed unless a reviewed ADR updates this document.
 
@@ -13,11 +13,12 @@ Dependencies point inward toward stable domain concepts and contracts. An edge n
 | `dependency-analyzer`    | `contracts`, `core`, `shared`                                             |
 | `security-analyzer`      | `contracts`, `core`, `shared`                                             |
 | `architecture-discovery` | `contracts`, `core`, `code-analyzer`, `dependency-analyzer`, `shared`     |
-| `diagram-engine`         | `contracts`, `core`, `shared`                                             |
+| `diagram-engine`         | `contracts`, `core`                                                       |
 | `ai-engine`              | `contracts`, `core`, `shared`                                             |
 | `plugin-sdk`             | `contracts`, `core`, `shared`                                             |
 | `agent-adapters`         | `contracts`, `plugin-sdk`, `shared`                                       |
 | `documentation-engine`   | `contracts`, `core`, `diagram-engine`, `shared`                           |
+| `apps/web`               | `contracts`, `core`, `diagram-engine`                                     |
 | `apps/*`                 | Public APIs of packages needed for composition; never another application |
 | `plugins/*`              | `plugin-sdk`, `contracts`, and explicitly documented public package APIs  |
 

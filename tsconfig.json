@@ -1,9 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "jsx": "react-jsx",
     "baseUrl": ".",
     "paths": {
       "@arch-intelligence/contracts": ["packages/contracts/src/index.ts"],
@@ -11,7 +12,8 @@
       "@arch-intelligence/code-analyzer": ["packages/code-analyzer/src/index.ts"],
       "@arch-intelligence/dependency-analyzer": ["packages/dependency-analyzer/src/index.ts"],
       "@arch-intelligence/architecture-discovery": ["packages/architecture-discovery/src/index.ts"],
-      "@arch-intelligence/ai-engine": ["packages/ai-engine/src/index.ts"]
+      "@arch-intelligence/ai-engine": ["packages/ai-engine/src/index.ts"],
+      "@arch-intelligence/diagram-engine": ["packages/diagram-engine/src/index.ts"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -39,6 +41,10 @@
     "packages/architecture-discovery/src/**/*.ts",
     "packages/architecture-discovery/tests/**/*.ts",
     "packages/ai-engine/src/**/*.ts",
-    "packages/ai-engine/tests/**/*.ts"
+    "packages/ai-engine/tests/**/*.ts",
+    "packages/diagram-engine/src/**/*.ts",
+    "packages/diagram-engine/tests/**/*.ts",
+    "apps/web/src/**/*.ts",
+    "apps/web/src/**/*.tsx"
   ]
 }

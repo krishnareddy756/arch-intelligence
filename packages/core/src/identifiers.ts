@@ -1,4 +1,5 @@
-import { createHash } from 'node:crypto';
+import { sha256 } from '@noble/hashes/sha2.js';
+import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import type { EntityIdKind, StableId } from '@arch-intelligence/contracts';
 
 const validIdKinds = new Set<string>([
@@ -28,7 +29,7 @@ export function createStableId(kind: EntityIdKind, identityParts: readonly strin
     kind,
     identityParts.map((part) => part.normalize('NFC')),
   ]);
-  const digest = createHash('sha256').update(canonicalIdentity, 'utf8').digest('hex');
+  const digest = bytesToHex(sha256(utf8ToBytes(canonicalIdentity)));
   return `${kind}_${digest}`;
 }
 

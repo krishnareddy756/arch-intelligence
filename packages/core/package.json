@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
-    "@arch-intelligence/contracts": "workspace:*"
+    "@arch-intelligence/contracts": "workspace:*",
+    "@noble/hashes": "2.0.1"
   },
   "devDependencies": {
     "@types/node": "22.20.8"

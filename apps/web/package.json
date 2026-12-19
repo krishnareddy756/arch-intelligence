@@ -4,5 +4,29 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned web application shell; no user interface or runtime behavior is implemented."
+  "description": "Interactive architecture visualization workbench.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*",
+    "@arch-intelligence/core": "workspace:*",
+    "@arch-intelligence/diagram-engine": "workspace:*",
+    "@xyflow/react": "13.1.0",
+    "html-to-image": "1.11.13",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "16.3.3",
+    "@testing-library/dom": "10.4.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.2.0",
+    "vite": "6.4.6"
+  }
 }
