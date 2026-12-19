@@ -6,22 +6,22 @@ Each requirement uses a stable ID for traceability. Acceptance details are in [a
 
 ## Requirements
 
-| ID     | Priority | Requirement                                                                                    | Intended boundary                             |
-| ------ | -------- | ---------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| FR-001 | P0       | Ingest and analyze a user-selected local repository snapshot.                                  | App composition; `code-analyzer`, `contracts` |
-| FR-002 | P1       | Ingest an authorized GitHub repository/ref reproducibly.                                       | App composition; integration placement TBD    |
-| FR-003 | P0       | Discover an evidence-backed architecture model and report unsupported areas.                   | `architecture-discovery`, `core`, `contracts` |
-| FR-004 | P0       | Explore, filter, and edit a diagram view without silently changing source or inferred facts.   | `diagram-engine`, `apps/web`                  |
-| FR-005 | P2       | Generate or revise a diagram from natural-language instructions grounded in an existing model. | `diagram-engine`, `ai-engine`                 |
-| FR-006 | P1       | Explain architecture questions with evidence-linked, uncertainty-aware AI responses.           | `ai-engine`, `core`, `contracts`              |
-| FR-007 | P1       | Identify architecture anti-patterns and provide reviewable recommendations.                    | `architecture-discovery`, `core`              |
-| FR-008 | P1       | Analyze dependency relationships and report security risks with source and freshness metadata. | `dependency-analyzer`, `security-analyzer`    |
-| FR-009 | P1       | Expose authorized, read-only architecture queries through MCP.                                 | `apps/mcp-server`, `contracts`, `core`        |
-| FR-010 | P2       | Integrate coding agents through isolated, capability-aware adapters.                           | `agent-adapters`, `contracts`                 |
-| FR-011 | P2/P3    | Define a versioned plugin SDK, then support controlled third-party extensions.                 | `plugin-sdk`, `plugins/`                      |
-| FR-012 | P0/P1    | Generate and export architecture documentation and artifacts to user-selected destinations.    | `documentation-engine`, `diagram-engine`      |
-| FR-013 | P2       | Compare architecture models from Git revisions and explain structural changes.                 | `architecture-discovery`, `core`              |
-| FR-014 | P3       | Monitor selected repositories for architecture drift over time.                                | Application/orchestration ownership TBD       |
+| ID     | Priority | Requirement                                                                                                         | Intended boundary                             |
+| ------ | -------- | ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| FR-001 | P0       | Ingest and analyze a user-selected local repository snapshot.                                                       | App composition; `code-analyzer`, `contracts` |
+| FR-002 | P1       | Ingest an authorized GitHub repository/ref reproducibly.                                                            | App composition; integration placement TBD    |
+| FR-003 | P0       | Discover an evidence-backed architecture model and report unsupported areas.                                        | `architecture-discovery`, `core`, `contracts` |
+| FR-004 | P0       | Explore, filter, and edit a diagram view without silently changing source or inferred facts.                        | `diagram-engine`, `apps/web`                  |
+| FR-005 | P2       | Generate or revise a diagram from natural-language instructions grounded in an existing model.                      | `diagram-engine`, `ai-engine`                 |
+| FR-006 | P1       | Explain architecture questions with evidence-linked, uncertainty-aware AI responses.                                | `ai-engine`, `core`, `contracts`              |
+| FR-007 | P1       | Identify architecture anti-patterns and provide reviewable recommendations.                                         | `architecture-discovery`, `core`              |
+| FR-008 | P1       | Analyze dependency relationships and report security risks with source and freshness metadata.                      | `dependency-analyzer`, `security-analyzer`    |
+| FR-009 | P1       | Expose authorized, read-only architecture queries and an explicitly requested local analysis operation through MCP. | `apps/mcp-server`, `contracts`, `core`        |
+| FR-010 | P2       | Integrate coding agents through isolated, capability-aware adapters.                                                | `agent-adapters`, `contracts`                 |
+| FR-011 | P2/P3    | Define a versioned plugin SDK, then support controlled third-party extensions.                                      | `plugin-sdk`, `plugins/`                      |
+| FR-012 | P0/P1    | Generate and export architecture documentation and artifacts to user-selected destinations.                         | `documentation-engine`, `diagram-engine`      |
+| FR-013 | P2       | Compare architecture models from Git revisions and explain structural changes.                                      | `architecture-discovery`, `core`              |
+| FR-014 | P3       | Monitor selected repositories for architecture drift over time.                                                     | Application/orchestration ownership TBD       |
 
 ## Detailed behavior
 
@@ -59,7 +59,7 @@ The system shall build dependency relationships from supported manifests/lockfil
 
 ### FR-009 — MCP integration (P1)
 
-The MCP application shall expose a bounded, documented set of read-only operations for architecture summaries, entities, relationships, and evidence. It shall validate requests, scope access to an explicitly selected repository, support cancellation/timeouts, and return structured errors. No file-write operation is in the initial MCP scope. Transport and authentication remain open decisions.
+The MCP application shall expose a bounded, documented set of read-only operations for architecture summaries, entities, relationships, diagrams, and evidence. It may also start a local analysis run only after an explicit user request; this persists analysis metadata and a graph but must not write to repository files. It shall validate requests, scope access to explicitly configured authorized roots and registered repositories, support cancellation/timeouts, and return structured outputs and errors. No source-writing or diagram-editing operation is in the initial MCP scope. The local implementation uses stdio and a loopback-only API; remote transport and authentication require a separate security decision.
 
 ### FR-010 — Coding-agent integrations (P2)
 
@@ -85,4 +85,4 @@ The system shall let an authorized user configure, pause, resume, and remove mon
 
 The package map follows [Stage 1 package boundaries](../architecture/monorepo-structure.md) and [dependency rules](../architecture/package-dependencies.md). No new service or package is required by these requirements. Concrete provider implementations, GitHub access adapters, graph schema ownership, local app packaging, and monitoring orchestration are not yet assigned.
 
-Priorities and acceptance tests are summarized in the [roadmap](feature-roadmap.md) and [acceptance criteria](acceptance-criteria.md).
+Priorities and acceptance tests are summarized in the [roadmap](feature-roadmap.md) and [acceptance criteria](acceptance-criteria.md). The Stage 10 local MCP and agent configuration implementation is documented in [MCP and agent integrations](../architecture/mcp-and-agent-integrations.md).

@@ -44,23 +44,26 @@ All application endpoints use `/api/v1`, JSON request validation with Zod, and a
 
 Errors use the shared contract shape with `code`, safe `message`, `retryable`, and field `violations`. Internal exception details and source contents are not returned.
 
-| Method        | Route                                      | Purpose                                        |
-| ------------- | ------------------------------------------ | ---------------------------------------------- |
-| `GET`         | `/healthz`                                 | Process liveness                               |
-| `GET`         | `/readyz`                                  | PostgreSQL readiness                           |
-| `GET`, `POST` | `/api/v1/projects`                         | List or create a project                       |
-| `GET`, `POST` | `/api/v1/repositories`                     | List or register local repositories            |
-| `POST`        | `/api/v1/repositories/{id}/analyses`       | Queue local analysis; returns `202`            |
-| `GET`         | `/api/v1/analyses/{runId}`                 | Poll run status, progress, and result metadata |
-| `GET`         | `/api/v1/repositories/{id}/graphs/latest`  | Get a repository's latest graph                |
-| `GET`         | `/api/v1/graphs/{graphId}`                 | Retrieve a graph                               |
-| `GET`         | `/api/v1/graphs/{graphId}/diagrams/{type}` | Retrieve or generate a graph diagram           |
-| `PUT`         | `/api/v1/diagrams/{diagramId}`             | Validate and persist diagram edits             |
-| `POST`        | `/api/v1/graphs/{graphId}/questions`       | Ask a local-AI architecture question           |
-| `POST`        | `/api/v1/graphs/{graphId}/recommendations` | Request evidence-grounded recommendations      |
-| `GET`, `PUT`  | `/api/v1/preferences`                      | Read or update the local user's preferences    |
+| Method        | Route                                      | Purpose                                                                                |
+| ------------- | ------------------------------------------ | -------------------------------------------------------------------------------------- |
+| `GET`         | `/healthz`                                 | Process liveness                                                                       |
+| `GET`         | `/readyz`                                  | PostgreSQL readiness                                                                   |
+| `GET`, `POST` | `/api/v1/projects`                         | List or create a project                                                               |
+| `GET`, `POST` | `/api/v1/repositories`                     | List or register local repositories                                                    |
+| `POST`        | `/api/v1/repositories/{id}/analyses`       | Queue local analysis; returns `202`                                                    |
+| `GET`         | `/api/v1/analyses/{runId}`                 | Poll run status, progress, and result metadata                                         |
+| `GET`         | `/api/v1/repositories/{id}/graphs/latest`  | Get a repository's latest graph                                                        |
+| `GET`         | `/api/v1/graphs/{graphId}`                 | Retrieve a graph                                                                       |
+| `GET`         | `/api/v1/graphs/{graphId}/diagrams/{type}` | Retrieve or generate a graph diagram (`?persist=false` avoids saving a generated view) |
+| `PUT`         | `/api/v1/diagrams/{diagramId}`             | Validate and persist diagram edits                                                     |
+| `POST`        | `/api/v1/graphs/{graphId}/questions`       | Ask a local-AI architecture question                                                   |
+| `POST`        | `/api/v1/graphs/{graphId}/recommendations` | Request evidence-grounded recommendations                                              |
+| `POST`        | `/api/v1/graphs/compare`                   | Compare two same-repository graph snapshots                                            |
+| `GET`, `PUT`  | `/api/v1/preferences`                      | Read or update the local user's preferences                                            |
 
 Analysis is queued in-process and reported through polling. The web application uses returned graph and diagram data for the canvas, inspector, evidence locators, and local annotations. Diagram layouts and annotations are saved separately; they do not mutate the architecture graph.
+
+The local MCP server is a separate stdio client of this API. It uses `persist=false` when it retrieves a diagram, so generating a view for an MCP response does not write diagram metadata. See [MCP and agent integrations](mcp-and-agent-integrations.md) for its authorization boundary and tool contract.
 
 ## Persistence and source handling
 

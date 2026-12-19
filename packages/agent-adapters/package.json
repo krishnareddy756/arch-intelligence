@@ -4,5 +4,22 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned coding-agent adapter boundary; no agent integration is implemented."
+  "description": "Standard MCP launch configuration adapters for coding agents.",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. packages/agent-adapters/src"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8"
+  }
 }

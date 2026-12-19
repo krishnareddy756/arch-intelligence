@@ -44,7 +44,9 @@
     "packages/ai-engine/tests/**/*.ts",
     "packages/diagram-engine/src/**/*.ts",
     "packages/diagram-engine/tests/**/*.ts",
+    "packages/agent-adapters/src/**/*.ts",
     "apps/api/src/**/*.ts",
+    "apps/mcp-server/src/**/*.ts",
     "apps/web/src/**/*.ts",
     "apps/web/src/**/*.tsx"
   ]

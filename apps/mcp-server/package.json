@@ -4,5 +4,27 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
-  "description": "Planned MCP application boundary; no MCP server implementation exists."
+  "description": "Local stdio MCP adapter for the Arch Intelligence API.",
+  "exports": {
+    ".": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run --root ../.. apps/mcp-server/src"
+  },
+  "dependencies": {
+    "@arch-intelligence/contracts": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@arch-intelligence/ai-engine": "workspace:*",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@types/node": "22.20.8"
+  }
 }

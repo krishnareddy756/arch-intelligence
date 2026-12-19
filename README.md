@@ -8,9 +8,9 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 9 — Backend, database, and application integration.** The Node API provides versioned project and repository registration, asynchronous local analysis, graph and diagram retrieval/editing, local-AI questions and recommendations, preferences, and health/readiness endpoints. `apps/web` connects to the API for repository selection, analysis progress, graph visualization, component inspection, evidence locators, and persisted annotations. PostgreSQL stores application metadata and analysis results; raw source code is not persisted by default. AI calls use the configured local Ollama provider only.
+**Stage 10 — MCP and coding-agent integrations.** Stage 9's versioned local API, React workspace, and PostgreSQL persistence remain the application runtime. `apps/mcp-server` now exposes typed, bounded MCP tools over local stdio and calls the existing API rather than duplicating analyzer, diagram, or AI behavior. Access is limited to registered repositories beneath explicitly configured authorized roots; AI calls remain local-only. `packages/agent-adapters` generates standard MCP launch configuration for GitHub Copilot, Claude Code, OpenAI Codex, Cursor, Windsurf, and Gemini CLI.
 
-The runtime is local and single-user. Authentication, multi-user isolation, run cancellation/recovery, repository deletion, cloud services, MCP, agent integrations, and plugin execution are not implemented. Analysis output and AI responses remain heuristic/evidence-based and require user review; graph labels are not verified deployment topology.
+The runtime is local and single-user. The MCP server supports stdio only; it has no network listener, remote AI path, diagram editing, or source-writing tools. Authentication, multi-user isolation, run recovery, repository deletion, cloud services, and plugin execution are not implemented. Analysis output and AI responses remain heuristic/evidence-based and require user review; graph labels are not verified deployment topology.
 
 The package names below describe ownership; see the status above and package documents for implemented capabilities and current limitations.
 
@@ -20,11 +20,12 @@ The package names below describe ownership; see the status above and package doc
 apps/
   api/                Versioned local HTTP API, PostgreSQL persistence, and migrations
   web/                React architecture workspace connected to the API
-  mcp-server/         Future MCP boundary; no server behavior implemented
+  mcp-server/         Local stdio MCP server backed by the versioned API
 packages/
   core/               Domain types, deterministic identifiers, graph/diagram checks
   contracts/          Versioned Zod domain schemas and transport contracts
   plugin-sdk/         Plugin metadata, validation, compatibility, and lifecycle contracts
+  agent-adapters/     Standard MCP launch configuration for supported coding agents
   code-analyzer/      Safe local repository ingestion and static Java/TypeScript/Python analysis
   dependency-analyzer/ Cycle detection and dependency coupling analysis
   architecture-discovery/ Evidence-backed architecture component and graph discovery
@@ -32,7 +33,8 @@ packages/
   diagram-engine/     Renderer-independent graph-to-diagram transforms and exports
   ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
-skills/               Agent skill documentation; no executable integrations
+.agents/skills/       Portable Agent Skill for using the local MCP tools
+skills/               Skill boundary documentation
 docs/
   architecture/       System overview and package/dependency boundaries
   decisions/          ADR-001 through ADR-008
@@ -52,14 +54,14 @@ docs/
 | `diagram-engine`         | Renderer-independent diagrams, deterministic layout, Mermaid and serialization  |
 | `ai-engine`              | Provider-independent AI contracts and orchestration boundary                    |
 | `plugin-sdk`             | Versioned plugin manifests, validation, registration, and lifecycle contracts   |
-| `agent-adapters`         | Coding-agent integration boundaries                                             |
+| `agent-adapters`         | Standard MCP launch configurations for supported coding agents                  |
 | `documentation-engine`   | Documentation formats and generation boundaries                                 |
 | `security-analyzer`      | Security analysis and finding contracts                                         |
 | `dependency-analyzer`    | Dependency cycles, fan-in/fan-out metrics, and coupling findings                |
 | `shared`                 | Small, proven cross-package utilities only                                      |
 | `web`                    | React Flow architecture workspace connected to the local API                    |
 | `api`                    | Versioned HTTP transport and PostgreSQL persistence                             |
-| `mcp-server`             | Future transport boundary; not implemented                                      |
+| `mcp-server`             | Local stdio transport boundary backed by `apps/api`                             |
 
 For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
 
@@ -128,6 +130,8 @@ pnpm dev
 Open `http://127.0.0.1:5173`. Create a project, register a local repository using its absolute path, and start analysis. The API applies database migrations on startup. `pnpm check` runs formatting validation, ESLint, TypeScript validation, and Vitest; `pnpm build` builds configured workspaces.
 
 See [Application runtime](docs/architecture/application-runtime.md) for Windows setup, API endpoints, PostgreSQL schema, local AI settings, security limits, and known runtime limitations.
+
+See [MCP and agent integrations](docs/architecture/mcp-and-agent-integrations.md) for local MCP startup, authorized-root configuration, per-agent installation, tool behavior, and verification limits.
 
 See [Development workflow](docs/engineering/development-workflow.md) and [Package conventions](docs/engineering/package-conventions.md) before adding a workspace.
 

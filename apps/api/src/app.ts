@@ -8,6 +8,7 @@ import {
   CONTRACT_VERSION,
   DiagramSchema,
   RepositoryPathSchema,
+  idSchemaFor,
 } from '@arch-intelligence/contracts';
 import {
   createRepositoryId,
@@ -51,6 +52,12 @@ const analysisRequestSchema = z
   .strict()
   .default({ includePaths: [], excludePaths: [] });
 const questionRequestSchema = z.object({ question: z.string().trim().min(1).max(4000) }).strict();
+const comparisonRequestSchema = z
+  .object({
+    baselineGraphId: idSchemaFor('architecture-graph'),
+    currentGraphId: idSchemaFor('architecture-graph'),
+  })
+  .strict();
 const diagramRequestSchema = z
   .object({ diagram: DiagramSchema })
   .strict()
@@ -542,12 +549,50 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
           if (!allowedTypes.has(diagramType as GraphDiagramType)) {
             throw new HttpError(400, 'INVALID_ARGUMENT', 'Unsupported graph diagram type.');
           }
+          const persistParameter = url.searchParams.get('persist');
+          if (
+            persistParameter !== null &&
+            persistParameter !== 'true' &&
+            persistParameter !== 'false'
+          ) {
+            throw new HttpError(
+              400,
+              'INVALID_ARGUMENT',
+              'The persist query parameter must be true or false.',
+            );
+          }
           let diagram = await store.getDiagram(graphId, diagramType);
           if (diagram === undefined) {
             diagram = generateGraphDiagram(graph, diagramType as GraphDiagramType);
-            await store.saveDiagram(diagram);
+            if (persistParameter !== 'false') {
+              await store.saveDiagram(diagram);
+            }
           }
           sendJson(response, 200, success({ diagram }));
+          return;
+        }
+
+        if (request.method === 'POST' && pathname === `${API_PREFIX}/graphs/compare`) {
+          const input = await validatedBody(request, comparisonRequestSchema);
+          const baselineGraph = await store.getGraph(input.baselineGraphId);
+          const currentGraph = await store.getGraph(input.currentGraphId);
+          if (baselineGraph === undefined || currentGraph === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Architecture graph was not found.');
+          }
+          if (baselineGraph.repositoryId !== currentGraph.repositoryId) {
+            throw new HttpError(
+              400,
+              'INVALID_ARGUMENT',
+              'Architecture snapshots must belong to the same repository.',
+            );
+          }
+          const comparison = await ai.compareArchitecture({
+            baselineGraph,
+            currentGraph,
+            model: aiModel,
+            dataPolicy: 'local-only',
+          });
+          sendJson(response, 200, success({ comparison }));
           return;
         }
 

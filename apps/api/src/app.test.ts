@@ -84,7 +84,7 @@ describe('versioned application API', () => {
   });
 
   it('validates repository inputs, runs analysis, returns its graph and persists diagrams', async () => {
-    const { baseUrl } = await startServer();
+    const { baseUrl, store } = await startServer();
     const root = await mkdtemp(path.join(os.tmpdir(), 'arch-intelligence-api-'));
     tempDirectories.push(root);
     await mkdir(path.join(root, 'src'));
@@ -143,6 +143,17 @@ describe('versioned application API', () => {
     const graphResponse = await requestJson(baseUrl, `/api/v1/graphs/${String(status.graphId)}`);
     expect(graphResponse.response.status).toBe(200);
     const graph = (graphResponse.body.data as { graph: { id: string } }).graph;
+    const transientDiagram = await requestJson(
+      baseUrl,
+      `/api/v1/graphs/${graph.id}/diagrams/data-flow?persist=false`,
+    );
+    expect(transientDiagram.response.status).toBe(200);
+    expect(await store.getDiagram(graph.id, 'data-flow')).toBeUndefined();
+    const invalidPersist = await requestJson(
+      baseUrl,
+      `/api/v1/graphs/${graph.id}/diagrams/data-flow?persist=maybe`,
+    );
+    expect(invalidPersist.response.status).toBe(400);
     const diagramResponse = await requestJson(
       baseUrl,
       `/api/v1/graphs/${graph.id}/diagrams/component`,
@@ -223,6 +234,33 @@ describe('versioned application API', () => {
       },
       graph,
     );
+    const secondGraph = {
+      ...graph,
+      id: 'architecture-graph_dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
+      generatedAt: new Date(Date.now() + 1).toISOString(),
+    };
+    await store.completeAnalysis(
+      record,
+      {
+        id: runId,
+        repositoryId: repository.id,
+        snapshotKey: 'test-current',
+        status: 'completed',
+        startedAt: record.startedAt,
+        finishedAt: record.finishedAt!,
+        analyzerVersions: {},
+        statistics: {
+          filesDiscovered: 0,
+          filesAnalyzed: 0,
+          symbolsDiscovered: 0,
+          componentsDiscovered: 0,
+          relationshipsDiscovered: 0,
+        },
+        diagnostics: [],
+        extensions: {},
+      },
+      secondGraph,
+    );
 
     const question = await requestJson(baseUrl, `/api/v1/graphs/${graph.id}/questions`, {
       method: 'POST',
@@ -238,6 +276,24 @@ describe('versioned application API', () => {
       { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' },
     );
     expect(recommendations.response.status).toBe(200);
+
+    const comparison = await requestJson(baseUrl, '/api/v1/graphs/compare', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        baselineGraphId: graph.id,
+        currentGraphId: secondGraph.id,
+      }),
+    });
+    expect(comparison.response.status).toBe(200);
+    expect(comparison.body).toHaveProperty('data.comparison');
+
+    const invalidComparison = await requestJson(baseUrl, '/api/v1/graphs/compare', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ baselineGraphId: graph.id, currentGraphId: 'not-an-id' }),
+    });
+    expect(invalidComparison.response.status).toBe(400);
   });
 
   it('enforces the concurrent analysis limit before accepting additional work', async () => {
