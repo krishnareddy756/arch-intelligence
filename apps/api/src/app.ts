@@ -23,13 +23,39 @@ import {
   OllamaProvider,
   type AIModelConfiguration,
 } from '@arch-intelligence/ai-engine';
-import { generateGraphDiagram, type GraphDiagramType } from '@arch-intelligence/diagram-engine';
+import {
+  diagramToMermaid,
+  generateGraphDiagram,
+  serializeDiagram,
+  type GraphDiagramType,
+} from '@arch-intelligence/diagram-engine';
+import {
+  renderDiagramPdf,
+  renderDiagramPng,
+  renderDiagramSvg,
+} from '@arch-intelligence/diagram-engine/export';
+import {
+  DocumentationTemplateSchema,
+  generateArchitectureDecisionRecord,
+  generateArchitectureDocumentation,
+} from '@arch-intelligence/documentation-engine';
+import { compareGitRefs, fetchGitHubBranch } from './git-snapshot.js';
 import { z, ZodError, type ZodType } from 'zod';
 import type { AnalysisRecord, ApplicationStore } from './store.js';
 
 const API_PREFIX = '/api/v1';
 const MAX_BODY_BYTES = 1_000_000;
 const MAX_ACTIVE_ANALYSES = 2;
+const MAX_ACTIVE_GIT_COMPARISONS = 1;
+const graphDiagramTypes = [
+  'c4-context',
+  'c4-container',
+  'component',
+  'dependency',
+  'uml-class',
+  'data-flow',
+] as const satisfies readonly GraphDiagramType[];
+const diagramExportFormats = ['svg', 'png', 'pdf', 'mermaid', 'json'] as const;
 
 const projectRequestSchema = z.object({ name: z.string().trim().min(1).max(120) }).strict();
 const repositoryRequestSchema = z
@@ -56,6 +82,40 @@ const comparisonRequestSchema = z
   .object({
     baselineGraphId: idSchemaFor('architecture-graph'),
     currentGraphId: idSchemaFor('architecture-graph'),
+  })
+  .strict();
+const documentationRequestSchema = z
+  .object({
+    kind: z.enum(['architecture', 'components', 'dependencies']).default('architecture'),
+    template: DocumentationTemplateSchema.optional(),
+  })
+  .strict();
+const decisionRequestSchema = z
+  .object({
+    title: z.string().trim().min(1).max(200),
+    context: z.string().trim().min(1).max(20_000),
+    decision: z.string().trim().min(1).max(20_000),
+    consequences: z.string().trim().min(1).max(20_000),
+    evidenceIds: z.array(idSchemaFor('evidence')).max(100).default([]),
+  })
+  .strict();
+const gitComparisonRequestSchema = z
+  .object({
+    baselineRef: z.string().trim().min(1).max(255),
+    currentRef: z.string().trim().min(1).max(255),
+  })
+  .strict();
+const gitFetchRequestSchema = z
+  .object({
+    remote: z.string().regex(/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/),
+    branch: z.string().trim().min(1).max(255),
+    consent: z.literal(true),
+  })
+  .strict();
+const monitoringRequestSchema = z
+  .object({
+    enabled: z.boolean(),
+    intervalMinutes: z.number().int().min(15).max(1440),
   })
   .strict();
 const diagramRequestSchema = z
@@ -129,6 +189,27 @@ function sendJson(response: ServerResponse, status: number, body: unknown): void
     'x-content-type-options': 'nosniff',
   });
   response.end(content);
+}
+
+function sendDownload(
+  response: ServerResponse,
+  contentType: string,
+  filename: string,
+  content: string | Uint8Array,
+): void {
+  const body = typeof content === 'string' ? Buffer.from(content, 'utf8') : Buffer.from(content);
+  if (body.byteLength > 50_000_000) {
+    throw new HttpError(413, 'RESOURCE_LIMIT', 'Generated export exceeds the 50 MB limit.');
+  }
+  response.writeHead(200, {
+    'content-type': contentType,
+    'content-length': body.byteLength,
+    'content-disposition': `attachment; filename="${filename}"`,
+    'cache-control': 'no-store',
+    'x-content-type-options': 'nosniff',
+    'content-security-policy': "default-src 'none'; sandbox",
+  });
+  response.end(body);
 }
 
 function success(data: unknown): { contractVersion: typeof CONTRACT_VERSION; data: unknown } {
@@ -301,6 +382,7 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
     temperature: 0.1,
   };
   let activeAnalyses = 0;
+  let activeGitComparisons = 0;
 
   const runAnalysis = async (
     record: AnalysisRecord,
@@ -311,6 +393,7 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
     try {
       record = { ...record, progress: 10 };
       await store.updateAnalysis(record);
+      const previousCache = await store.getAnalysisCache(record.repositoryId);
       const analysis = await analyzeRepository(rootPath, {
         repositoryId: record.repositoryId,
         include: includePaths,
@@ -320,6 +403,7 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
         maxFileSizeBytes: 2 * 1024 * 1024,
         maxTotalBytes: 100 * 1024 * 1024,
         parseTimeoutMs: 1000,
+        ...(previousCache === undefined ? {} : { previousCache }),
       });
       record = { ...record, progress: 65 };
       await store.updateAnalysis(record);
@@ -339,7 +423,17 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
         graphId: discovered.graph.id,
         analysisRun,
       };
-      await store.completeAnalysis(record, analysisRun, discovered.graph);
+      await store.completeAnalysis(record, analysisRun, discovered.graph, analysis.cache);
+      try {
+        await store.pruneAnalysisHistory(record.repositoryId);
+      } catch {
+        console.error(
+          JSON.stringify({
+            event: 'analysis.history.prune_failed',
+            repositoryId: record.repositoryId,
+          }),
+        );
+      }
     } catch (error) {
       const failed: AnalysisRecord = {
         ...record,
@@ -366,6 +460,108 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
       activeAnalyses -= 1;
     }
   };
+
+  let monitoringCycleRunning = false;
+  const runMonitoringCycle = async (): Promise<void> => {
+    if (monitoringCycleRunning) {
+      return;
+    }
+    monitoringCycleRunning = true;
+    try {
+      const monitoring = await store.listMonitoring();
+      for (const settings of monitoring) {
+        const lastChecked =
+          settings.lastCheckedAt === undefined ? 0 : Date.parse(settings.lastCheckedAt);
+        if (Date.now() - lastChecked < settings.intervalMinutes * 60_000) {
+          continue;
+        }
+        if (activeAnalyses >= MAX_ACTIVE_ANALYSES) {
+          break;
+        }
+        const repository = await store.getRepository(settings.repositoryId);
+        if (repository === undefined) {
+          await store.saveMonitoring({ ...settings, enabled: false });
+          continue;
+        }
+        activeAnalyses += 1;
+        const checkedAt = new Date().toISOString();
+        try {
+          const previousCache = await store.getAnalysisCache(repository.id);
+          const analysis = await analyzeRepository(repository.rootPath, {
+            repositoryId: repository.id,
+            maxFiles: 5000,
+            maxDirectories: 10_000,
+            maxFileSizeBytes: 2 * 1024 * 1024,
+            maxTotalBytes: 100 * 1024 * 1024,
+            parseTimeoutMs: 1000,
+            ...(previousCache === undefined ? {} : { previousCache }),
+          });
+          const discovered = discoverArchitecture(analysis);
+          const previousGraph = await store.getLatestGraph(repository.id);
+          if (previousGraph?.id === discovered.graph.id) {
+            await store.saveAnalysisCache(repository.id, analysis.cache);
+          } else {
+            const finishedAt = new Date().toISOString();
+            const record: AnalysisRecord = {
+              id: createStableId('analysis-run', [repository.id, randomUUID()]),
+              repositoryId: repository.id,
+              status: 'running',
+              progress: 0,
+              startedAt: checkedAt,
+            };
+            const analysisRun = AnalysisRunSchema.parse({
+              ...discovered.analysisRun,
+              id: record.id,
+              startedAt: checkedAt,
+              finishedAt,
+            });
+            await store.createAnalysis(record);
+            await store.completeAnalysis(
+              {
+                ...record,
+                status: analysisRun.status,
+                progress: 100,
+                finishedAt,
+                graphId: discovered.graph.id,
+                analysisRun,
+              },
+              analysisRun,
+              discovered.graph,
+              analysis.cache,
+            );
+          }
+          await store.pruneAnalysisHistory(repository.id);
+          await store.markMonitoringChecked(repository.id, checkedAt);
+        } catch (error) {
+          console.error(
+            JSON.stringify({
+              event: 'monitoring.check.failed',
+              repositoryId: repository.id,
+              errorCode: error instanceof Error ? error.name : 'unknown',
+            }),
+          );
+          try {
+            await store.markMonitoringChecked(repository.id, checkedAt);
+          } catch {
+            console.error(JSON.stringify({ event: 'monitoring.status.persist_failed' }));
+          }
+        } finally {
+          activeAnalyses -= 1;
+        }
+      }
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          event: 'monitoring.cycle.failed',
+          errorCode: error instanceof Error ? error.name : 'unknown',
+        }),
+      );
+    } finally {
+      monitoringCycleRunning = false;
+    }
+  };
+  const monitoringTimer = setInterval(() => void runMonitoringCycle(), 30_000);
+  monitoringTimer.unref();
 
   const server = createServer((request, response) => {
     const requestId = randomUUID();
@@ -456,6 +652,165 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
           return;
         }
 
+        const repositoryMonitoring = pathname.match(
+          new RegExp(`^${API_PREFIX}/repositories/([^/]+)/monitoring$`),
+        );
+        if (
+          repositoryMonitoring?.[1] !== undefined &&
+          (request.method === 'GET' || request.method === 'PUT')
+        ) {
+          let repositoryId: string;
+          try {
+            repositoryId = decodeURIComponent(repositoryMonitoring[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Repository identifier is malformed.');
+          }
+          checked(idSchemaFor('repository'), repositoryId);
+          if ((await store.getRepository(repositoryId)) === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Repository was not found.');
+          }
+          if (request.method === 'GET') {
+            const settings = await store.getMonitoring(repositoryId);
+            sendJson(
+              response,
+              200,
+              success({
+                monitoring: settings ?? {
+                  repositoryId,
+                  enabled: false,
+                  intervalMinutes: 60,
+                },
+              }),
+            );
+            return;
+          }
+          const input = await validatedBody(request, monitoringRequestSchema);
+          const settings = { repositoryId, ...input };
+          await store.saveMonitoring(settings);
+          sendJson(response, 200, success({ monitoring: settings }));
+          return;
+        }
+
+        const repositoryHistory = pathname.match(
+          new RegExp(`^${API_PREFIX}/repositories/([^/]+)/history$`),
+        );
+        if (request.method === 'GET' && repositoryHistory?.[1] !== undefined) {
+          let repositoryId: string;
+          try {
+            repositoryId = decodeURIComponent(repositoryHistory[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Repository identifier is malformed.');
+          }
+          checked(idSchemaFor('repository'), repositoryId);
+          if ((await store.getRepository(repositoryId)) === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Repository was not found.');
+          }
+          await store.pruneAnalysisHistory(repositoryId);
+          sendJson(
+            response,
+            200,
+            success({ history: await store.listAnalysisHistory(repositoryId) }),
+          );
+          return;
+        }
+
+        const gitComparison = pathname.match(
+          new RegExp(`^${API_PREFIX}/repositories/([^/]+)/git/compare$`),
+        );
+        const gitFetch = pathname.match(
+          new RegExp(`^${API_PREFIX}/repositories/([^/]+)/git/fetch$`),
+        );
+        if (request.method === 'POST' && gitFetch?.[1] !== undefined) {
+          let repositoryId: string;
+          try {
+            repositoryId = decodeURIComponent(gitFetch[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Repository identifier is malformed.');
+          }
+          checked(idSchemaFor('repository'), repositoryId);
+          const repository = await store.getRepository(repositoryId);
+          if (repository === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Repository was not found.');
+          }
+          if (activeGitComparisons >= MAX_ACTIVE_GIT_COMPARISONS) {
+            throw new HttpError(429, 'RESOURCE_LIMIT', 'A Git operation is already in progress.');
+          }
+          const input = await validatedBody(request, gitFetchRequestSchema);
+          activeGitComparisons += 1;
+          try {
+            const fetched = await fetchGitHubBranch(
+              repository.rootPath,
+              input.remote,
+              input.branch,
+            );
+            sendJson(response, 200, success({ fetched }));
+          } catch (error) {
+            if (error instanceof TypeError) {
+              throw new HttpError(400, 'INVALID_ARGUMENT', error.message);
+            }
+            if (error instanceof RangeError) {
+              throw new HttpError(413, 'RESOURCE_LIMIT', error.message);
+            }
+            if (error instanceof Error) {
+              throw new HttpError(
+                503,
+                'DEPENDENCY_UNAVAILABLE',
+                'GitHub fetch failed; verify network access and configured Git credentials.',
+              );
+            }
+            throw error;
+          } finally {
+            activeGitComparisons -= 1;
+          }
+          return;
+        }
+
+        if (request.method === 'POST' && gitComparison?.[1] !== undefined) {
+          let repositoryId: string;
+          try {
+            repositoryId = decodeURIComponent(gitComparison[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Repository identifier is malformed.');
+          }
+          checked(idSchemaFor('repository'), repositoryId);
+          const repository = await store.getRepository(repositoryId);
+          if (repository === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Repository was not found.');
+          }
+          if (activeGitComparisons >= MAX_ACTIVE_GIT_COMPARISONS) {
+            throw new HttpError(429, 'RESOURCE_LIMIT', 'A Git comparison is already in progress.');
+          }
+          const input = await validatedBody(request, gitComparisonRequestSchema);
+          activeGitComparisons += 1;
+          try {
+            const comparison = await compareGitRefs(
+              repository.rootPath,
+              repository.id,
+              input.baselineRef,
+              input.currentRef,
+            );
+            sendJson(response, 200, success({ comparison }));
+          } catch (error) {
+            if (error instanceof TypeError) {
+              throw new HttpError(400, 'INVALID_ARGUMENT', error.message);
+            }
+            if (error instanceof RangeError) {
+              throw new HttpError(413, 'RESOURCE_LIMIT', error.message);
+            }
+            if (error instanceof Error) {
+              throw new HttpError(
+                503,
+                'DEPENDENCY_UNAVAILABLE',
+                'Git comparison failed; verify Git installation and selected refs.',
+              );
+            }
+            throw error;
+          } finally {
+            activeGitComparisons -= 1;
+          }
+          return;
+        }
+
         const analysisPath =
           request.method === 'POST'
             ? pathname.match(new RegExp(`^${API_PREFIX}/repositories/([^/]+)/analyses$`))
@@ -524,6 +879,156 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
           return;
         }
 
+        const graphDocumentation = pathname.match(
+          new RegExp(`^${API_PREFIX}/graphs/([^/]+)/documentation$`),
+        );
+        if (
+          graphDocumentation?.[1] !== undefined &&
+          (request.method === 'GET' || request.method === 'POST')
+        ) {
+          let graphId: string;
+          try {
+            graphId = decodeURIComponent(graphDocumentation[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Graph identifier is malformed.');
+          }
+          checked(idSchemaFor('architecture-graph'), graphId);
+          const graph = await store.getGraph(graphId);
+          if (graph === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Architecture graph was not found.');
+          }
+          const input =
+            request.method === 'POST'
+              ? await validatedBody(request, documentationRequestSchema)
+              : {
+                  kind: checked(
+                    z.enum(['architecture', 'components', 'dependencies']),
+                    url.searchParams.get('kind') ?? 'architecture',
+                  ),
+                };
+          const repository = await store.getRepository(graph.repositoryId);
+          const report = generateArchitectureDocumentation(graph, {
+            kind: input.kind,
+            ...(repository === undefined ? {} : { repositoryName: repository.name }),
+            ...('template' in input && input.template !== undefined
+              ? { template: input.template }
+              : {}),
+          });
+          sendDownload(
+            response,
+            'text/markdown; charset=utf-8',
+            `${graphId}-${input.kind}.md`,
+            report,
+          );
+          return;
+        }
+
+        const architectureDecision = pathname.match(
+          new RegExp(`^${API_PREFIX}/graphs/([^/]+)/decisions$`),
+        );
+        if (request.method === 'POST' && architectureDecision?.[1] !== undefined) {
+          let graphId: string;
+          try {
+            graphId = decodeURIComponent(architectureDecision[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Graph identifier is malformed.');
+          }
+          checked(idSchemaFor('architecture-graph'), graphId);
+          const graph = await store.getGraph(graphId);
+          if (graph === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Architecture graph was not found.');
+          }
+          const input = await validatedBody(request, decisionRequestSchema);
+          const record = generateArchitectureDecisionRecord(graph, input);
+          sendDownload(response, 'text/markdown; charset=utf-8', `${graphId}-adr.md`, record);
+          return;
+        }
+
+        const graphExport = pathname.match(new RegExp(`^${API_PREFIX}/graphs/([^/]+)/export$`));
+        if (request.method === 'GET' && graphExport?.[1] !== undefined) {
+          let graphId: string;
+          try {
+            graphId = decodeURIComponent(graphExport[1]);
+          } catch {
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Graph identifier is malformed.');
+          }
+          checked(idSchemaFor('architecture-graph'), graphId);
+          const graph = await store.getGraph(graphId);
+          if (graph === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Architecture graph was not found.');
+          }
+          const format = checked(z.enum(['json']), url.searchParams.get('format') ?? 'json');
+          sendDownload(
+            response,
+            'application/json; charset=utf-8',
+            `${graphId}.${format}`,
+            `${JSON.stringify(graph, null, 2)}\n`,
+          );
+          return;
+        }
+
+        const diagramExport = pathname.match(
+          new RegExp(`^${API_PREFIX}/graphs/([^/]+)/diagrams/([^/]+)/export$`),
+        );
+        if (
+          request.method === 'GET' &&
+          diagramExport?.[1] !== undefined &&
+          diagramExport[2] !== undefined
+        ) {
+          let graphId: string;
+          let diagramType: GraphDiagramType;
+          try {
+            graphId = decodeURIComponent(diagramExport[1]);
+            diagramType = checked(z.enum(graphDiagramTypes), decodeURIComponent(diagramExport[2]));
+          } catch (error) {
+            if (error instanceof HttpError) {
+              throw error;
+            }
+            throw new HttpError(400, 'INVALID_ARGUMENT', 'Export path is malformed.');
+          }
+          checked(idSchemaFor('architecture-graph'), graphId);
+          const graph = await store.getGraph(graphId);
+          if (graph === undefined) {
+            throw new HttpError(404, 'NOT_FOUND', 'Architecture graph was not found.');
+          }
+          const format = checked(z.enum(diagramExportFormats), url.searchParams.get('format'));
+          const diagram =
+            (await store.getDiagram(graphId, diagramType)) ??
+            generateGraphDiagram(graph, diagramType);
+          if (format === 'svg') {
+            sendDownload(
+              response,
+              'image/svg+xml; charset=utf-8',
+              `${graphId}.svg`,
+              renderDiagramSvg(graph, diagram),
+            );
+          } else if (format === 'png') {
+            sendDownload(response, 'image/png', `${graphId}.png`, renderDiagramPng(graph, diagram));
+          } else if (format === 'pdf') {
+            sendDownload(
+              response,
+              'application/pdf',
+              `${graphId}.pdf`,
+              await renderDiagramPdf(graph, diagram),
+            );
+          } else if (format === 'mermaid') {
+            sendDownload(
+              response,
+              'text/plain; charset=utf-8',
+              `${graphId}.mmd`,
+              diagramToMermaid(diagram),
+            );
+          } else {
+            sendDownload(
+              response,
+              'application/json; charset=utf-8',
+              `${graphId}-diagram.json`,
+              `${serializeDiagram(diagram)}\n`,
+            );
+          }
+          return;
+        }
+
         const graphDiagram = pathname.match(
           new RegExp(`^${API_PREFIX}/graphs/([^/]+)/diagrams/([^/]+)$`),
         );
@@ -538,15 +1043,7 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
           if (graph === undefined) {
             throw new HttpError(404, 'NOT_FOUND', 'Architecture graph was not found.');
           }
-          const allowedTypes = new Set<GraphDiagramType>([
-            'c4-context',
-            'c4-container',
-            'component',
-            'dependency',
-            'uml-class',
-            'data-flow',
-          ]);
-          if (!allowedTypes.has(diagramType as GraphDiagramType)) {
+          if (!graphDiagramTypes.includes(diagramType as GraphDiagramType)) {
             throw new HttpError(400, 'INVALID_ARGUMENT', 'Unsupported graph diagram type.');
           }
           const persistParameter = url.searchParams.get('persist');
@@ -694,5 +1191,6 @@ export function createApiServer(store: ApplicationStore, options: ApiOptions = {
   server.requestTimeout = 30_000;
   server.headersTimeout = 10_000;
   server.maxHeadersCount = 100;
+  server.once('close', () => clearInterval(monitoringTimer));
   return server;
 }

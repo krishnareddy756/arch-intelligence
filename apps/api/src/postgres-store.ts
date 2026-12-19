@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import type { AnalysisCache } from '@arch-intelligence/code-analyzer';
 import type {
   AnalysisRun,
   ArchitectureGraph,
@@ -7,7 +8,13 @@ import type {
   StableId,
 } from '@arch-intelligence/contracts';
 import { Pool, type PoolClient } from 'pg';
-import type { AnalysisRecord, ApplicationStore, ProjectRecord, RepositoryRecord } from './store.js';
+import type {
+  AnalysisRecord,
+  ApplicationStore,
+  MonitoringRecord,
+  ProjectRecord,
+  RepositoryRecord,
+} from './store.js';
 
 interface DatabaseAnalysis {
   id: StableId;
@@ -45,30 +52,45 @@ export class PostgresStore implements ApplicationStore {
          applied_at TIMESTAMPTZ NOT NULL DEFAULT now()
        )`,
     );
-    const migration = '001_initial';
-    const result = await this.pool.query<{ version: string }>(
-      'SELECT version FROM schema_migrations WHERE version = $1',
-      [migration],
-    );
-    if (result.rowCount !== 0) {
-      return;
-    }
+    for (const migration of ['001_initial', '002_monitoring']) {
+      const result = await this.pool.query<{ version: string }>(
+        'SELECT version FROM schema_migrations WHERE version = $1',
+        [migration],
+      );
+      if (result.rowCount !== 0) {
+        continue;
+      }
 
-    const sql = await readFile(
-      fileURLToPath(new URL('../migrations/001_initial.sql', import.meta.url)),
-      'utf8',
-    );
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      await client.query(sql);
-      await client.query('INSERT INTO schema_migrations(version) VALUES ($1)', [migration]);
-      await client.query('COMMIT');
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
+      let sql: string | undefined;
+      for (const url of [
+        new URL(`../migrations/${migration}.sql`, import.meta.url),
+        new URL(`../../migrations/${migration}.sql`, import.meta.url),
+      ]) {
+        try {
+          sql = await readFile(fileURLToPath(url), 'utf8');
+          break;
+        } catch (error) {
+          if (!(error instanceof Error && 'code' in error && error.code === 'ENOENT')) {
+            throw error;
+          }
+        }
+      }
+      if (sql === undefined) {
+        throw new Error(`Database migration ${migration} was not found.`);
+      }
+
+      const client = await this.pool.connect();
+      try {
+        await client.query('BEGIN');
+        await client.query(sql);
+        await client.query('INSERT INTO schema_migrations(version) VALUES ($1)', [migration]);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK');
+        throw error;
+      } finally {
+        client.release();
+      }
     }
   }
 
@@ -167,6 +189,7 @@ export class PostgresStore implements ApplicationStore {
     record: AnalysisRecord,
     analysisRun: AnalysisRun,
     graph: ArchitectureGraph,
+    cache?: AnalysisCache,
   ): Promise<void> {
     const client = await this.pool.connect();
     try {
@@ -186,6 +209,15 @@ export class PostgresStore implements ApplicationStore {
          WHERE id = $1`,
         [record.id, record.status, record.finishedAt, graph.id, analysisRun],
       );
+      if (cache !== undefined) {
+        await client.query(
+          `INSERT INTO analysis_caches(repository_id, cache, updated_at)
+           VALUES ($1, $2, now())
+           ON CONFLICT (repository_id)
+           DO UPDATE SET cache = EXCLUDED.cache, updated_at = EXCLUDED.updated_at`,
+          [record.repositoryId, cache],
+        );
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');
@@ -193,6 +225,109 @@ export class PostgresStore implements ApplicationStore {
     } finally {
       client.release();
     }
+  }
+
+  async getAnalysisCache(repositoryId: string): Promise<AnalysisCache | undefined> {
+    const result = await this.pool.query<{ cache: AnalysisCache }>(
+      'SELECT cache FROM analysis_caches WHERE repository_id = $1',
+      [repositoryId],
+    );
+    return result.rows[0]?.cache;
+  }
+
+  async saveAnalysisCache(repositoryId: string, cache: AnalysisCache): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO analysis_caches(repository_id, cache, updated_at)
+       VALUES ($1, $2, now())
+       ON CONFLICT (repository_id)
+       DO UPDATE SET cache = EXCLUDED.cache, updated_at = EXCLUDED.updated_at`,
+      [repositoryId, cache],
+    );
+  }
+
+  async getMonitoring(repositoryId: string): Promise<MonitoringRecord | undefined> {
+    const result = await this.pool.query<{
+      repository_id: StableId;
+      enabled: boolean;
+      interval_minutes: number;
+      last_checked_at: Date | null;
+    }>(
+      `SELECT repository_id, enabled, interval_minutes, last_checked_at
+       FROM repository_monitoring WHERE repository_id = $1`,
+      [repositoryId],
+    );
+    const row = result.rows[0];
+    return row === undefined
+      ? undefined
+      : {
+          repositoryId: row.repository_id,
+          enabled: row.enabled,
+          intervalMinutes: row.interval_minutes,
+          ...(row.last_checked_at === null
+            ? {}
+            : { lastCheckedAt: row.last_checked_at.toISOString() }),
+        };
+  }
+
+  async listMonitoring(): Promise<MonitoringRecord[]> {
+    const result = await this.pool.query<{
+      repository_id: StableId;
+      enabled: boolean;
+      interval_minutes: number;
+      last_checked_at: Date | null;
+    }>(
+      `SELECT repository_id, enabled, interval_minutes, last_checked_at
+       FROM repository_monitoring WHERE enabled = true`,
+    );
+    return result.rows.map((row) => ({
+      repositoryId: row.repository_id,
+      enabled: row.enabled,
+      intervalMinutes: row.interval_minutes,
+      ...(row.last_checked_at === null ? {} : { lastCheckedAt: row.last_checked_at.toISOString() }),
+    }));
+  }
+
+  async saveMonitoring(record: MonitoringRecord): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO repository_monitoring(repository_id, enabled, interval_minutes, last_checked_at)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT (repository_id)
+       DO UPDATE SET enabled = EXCLUDED.enabled,
+                     interval_minutes = EXCLUDED.interval_minutes,
+                     last_checked_at = EXCLUDED.last_checked_at`,
+      [record.repositoryId, record.enabled, record.intervalMinutes, record.lastCheckedAt ?? null],
+    );
+  }
+
+  async markMonitoringChecked(repositoryId: string, checkedAt: string): Promise<void> {
+    await this.pool.query(
+      'UPDATE repository_monitoring SET last_checked_at = $2 WHERE repository_id = $1',
+      [repositoryId, checkedAt],
+    );
+  }
+
+  async listAnalysisHistory(repositoryId: string): Promise<AnalysisRecord[]> {
+    const result = await this.pool.query<DatabaseAnalysis>(
+      `SELECT id, repository_id, status, progress, started_at, finished_at,
+              graph_id, error_message, analysis_run
+       FROM analysis_runs WHERE repository_id = $1
+       ORDER BY started_at DESC LIMIT 100`,
+      [repositoryId],
+    );
+    return result.rows.map(mapAnalysis);
+  }
+
+  async pruneAnalysisHistory(repositoryId: string): Promise<void> {
+    await this.pool.query(
+      `DELETE FROM analysis_runs
+       WHERE repository_id = $1
+         AND (started_at < now() - interval '90 days'
+              OR id NOT IN (
+                SELECT id FROM analysis_runs
+                WHERE repository_id = $1 ORDER BY started_at DESC LIMIT 100
+              ))`,
+      [repositoryId],
+    );
   }
 
   async getAnalysis(runId: string): Promise<AnalysisRecord | undefined> {

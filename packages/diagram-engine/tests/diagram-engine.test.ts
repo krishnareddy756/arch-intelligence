@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DiagramSchema } from '@arch-intelligence/contracts';
+import { renderDiagramPdf, renderDiagramPng, renderDiagramSvg } from '../src/export.js';
 import {
   annotateDiagramNode,
   deserializeDiagram,
@@ -153,5 +154,31 @@ describe('diagram engine', () => {
     expect(mermaid).toContain('flowchart LR');
     expect(mermaid).toContain("Orders 'API' demo");
     expect(mermaid).not.toContain('<demo>');
+    expect(mermaid).toContain(fixture.evidenceId);
+  });
+
+  it('exports SVG, PNG and PDF with graph and evidence provenance', async () => {
+    const diagram = generateGraphDiagram(fixture.graph, 'component');
+    const svg = renderDiagramSvg(fixture.graph, diagram);
+    const png = renderDiagramPng(fixture.graph, diagram);
+    const pdf = await renderDiagramPdf(fixture.graph, diagram);
+
+    expect(svg).toContain('arch-intelligence-provenance');
+    expect(svg).toContain(fixture.evidenceId);
+    expect(Buffer.from(png).subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    expect(Buffer.from(png).includes(Buffer.from(fixture.evidenceId))).toBe(true);
+    expect(Buffer.from(pdf).subarray(0, 5).toString('ascii')).toBe('%PDF-');
+    expect(pdf.byteLength).toBeGreaterThan(1000);
+  }, 20_000);
+
+  it('rejects exporting a diagram against a different architecture graph', () => {
+    const diagram = generateGraphDiagram(fixture.graph, 'component');
+    const otherGraph = {
+      ...fixture.graph,
+      id: `${fixture.graph.id.slice(0, -1)}${fixture.graph.id.endsWith('0') ? '1' : '0'}`,
+    };
+    expect(() => renderDiagramSvg(otherGraph, diagram)).toThrow(
+      'must belong to the supplied architecture graph',
+    );
   });
 });

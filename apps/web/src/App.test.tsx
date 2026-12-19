@@ -112,6 +112,18 @@ function installFetchMock(options?: { includeRepository?: boolean; analyze?: boo
     if (url.pathname === `/api/v1/repositories/${repositoryId}/analyses`) {
       return envelope({ analysis: run }, 202);
     }
+    if (url.pathname === `/api/v1/repositories/${repositoryId}/monitoring`) {
+      return envelope({
+        monitoring: {
+          repositoryId,
+          enabled: false,
+          intervalMinutes: 60,
+        },
+      });
+    }
+    if (url.pathname === `/api/v1/repositories/${repositoryId}/history`) {
+      return envelope({ history: [] });
+    }
     if (url.pathname === `/api/v1/analyses/${run.id}`) {
       return envelope({
         analysis: { ...run, status: 'completed', progress: 100, graphId: graph.id },
@@ -150,6 +162,13 @@ describe('local application integration', () => {
     await waitFor(() => {
       expect(document.body.textContent).toContain('actual-analysis');
     });
+    expect(screen.getByRole('heading', { name: 'Opt-in monitoring' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Markdown report' }).getAttribute('href')).toBe(
+      `/api/v1/graphs/${graph.id}/documentation`,
+    );
+    expect(screen.getByRole('link', { name: 'JSON graph' }).getAttribute('href')).toBe(
+      `/api/v1/graphs/${graph.id}/export?format=json`,
+    );
     expect(screen.queryByText(/Illustrative data only|DEMO DATA|fixture/i)).toBeNull();
   });
 

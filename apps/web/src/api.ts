@@ -35,6 +35,20 @@ const analysisSchema = z.object({
   graphId: StableIdSchema.optional(),
   errorMessage: z.string().optional(),
 });
+const monitoringSchema = z.object({
+  repositoryId: StableIdSchema,
+  enabled: z.boolean(),
+  intervalMinutes: z.number().int(),
+  lastCheckedAt: z.string().optional(),
+});
+const historyItemSchema = analysisSchema.extend({
+  analysisRun: z
+    .object({
+      statistics: z.object({ filesAnalyzed: z.number().int().nonnegative() }),
+    })
+    .passthrough()
+    .optional(),
+});
 const answerSchema = z.object({
   answer: z.string(),
   claims: z.array(
@@ -49,10 +63,49 @@ const answerSchema = z.object({
 const errorSchema = z.object({
   error: z.object({ message: z.string(), code: z.string() }),
 });
+const gitComparisonSchema = z.object({
+  baseline: z.object({ ref: z.string(), commit: z.string(), graphId: StableIdSchema }),
+  current: z.object({ ref: z.string(), commit: z.string(), graphId: StableIdSchema }),
+  components: z.object({
+    added: z.array(z.object({ id: StableIdSchema, name: z.string(), kind: z.string() })),
+    removed: z.array(z.object({ id: StableIdSchema, name: z.string(), kind: z.string() })),
+    modified: z.array(z.object({ id: StableIdSchema, name: z.string(), kind: z.string() })),
+  }),
+  dependencies: z.object({
+    added: z.array(
+      z.object({
+        id: StableIdSchema,
+        sourceComponentId: StableIdSchema,
+        targetComponentId: StableIdSchema,
+        kind: z.string(),
+      }),
+    ),
+    removed: z.array(
+      z.object({
+        id: StableIdSchema,
+        sourceComponentId: StableIdSchema,
+        targetComponentId: StableIdSchema,
+        kind: z.string(),
+      }),
+    ),
+  }),
+  potentialRegressions: z.array(
+    z.object({
+      kind: z.string(),
+      subjectId: StableIdSchema,
+      summary: z.string(),
+    }),
+  ),
+  reportMarkdown: z.string(),
+});
+
+export type GitComparison = z.infer<typeof gitComparisonSchema>;
 
 export type Project = z.infer<typeof projectSchema>;
 export type Repository = z.infer<typeof repositorySchema>;
 export type Analysis = z.infer<typeof analysisSchema>;
+export type Monitoring = z.infer<typeof monitoringSchema>;
+export type HistoryItem = z.infer<typeof historyItemSchema>;
 export type ArchitectureAnswer = z.infer<typeof answerSchema>;
 
 export class ApiError extends Error {
@@ -162,6 +215,92 @@ const api = {
       'GET',
       `/api/v1/repositories/${encodeURIComponent(repositoryId)}/graphs/latest`,
       z.object({ graph: ArchitectureGraphSchema }),
+    ),
+  compareGit: (repositoryId: StableId, baselineRef: string, currentRef: string) =>
+    request(
+      'POST',
+      `/api/v1/repositories/${encodeURIComponent(repositoryId)}/git/compare`,
+      z.object({ comparison: gitComparisonSchema }),
+      { baselineRef, currentRef },
+    ),
+  fetchGitHubBranch: (repositoryId: StableId, remote: string, branch: string, consent: boolean) =>
+    request(
+      'POST',
+      `/api/v1/repositories/${encodeURIComponent(repositoryId)}/git/fetch`,
+      z.object({
+        fetched: z.object({ remote: z.string(), branch: z.string(), commit: z.string() }),
+      }),
+      { remote, branch, consent },
+    ),
+  exportDecision: async (
+    graphId: StableId,
+    decision: {
+      title: string;
+      context: string;
+      decision: string;
+      consequences: string;
+      evidenceIds: string[];
+    },
+  ): Promise<Blob> => {
+    let response: Response;
+    try {
+      response = await fetch(`/api/v1/graphs/${encodeURIComponent(graphId)}/decisions`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(decision),
+      });
+    } catch {
+      throw new ApiError(
+        'Cannot reach the local API. Start the backend and try again.',
+        0,
+        'NETWORK',
+      );
+    }
+    if (!response.ok) {
+      let payload: unknown;
+      try {
+        payload = await response.json();
+      } catch {
+        throw new ApiError(
+          'The local API returned an invalid response.',
+          response.status,
+          'INVALID_RESPONSE',
+        );
+      }
+      const parsedError = errorSchema.safeParse(payload);
+      throw new ApiError(
+        parsedError.success ? parsedError.data.error.message : 'The API request failed.',
+        response.status,
+        parsedError.success ? parsedError.data.error.code : 'HTTP_ERROR',
+      );
+    }
+    if (!response.headers.get('content-type')?.includes('text/markdown')) {
+      throw new ApiError(
+        'The local API returned an invalid decision record.',
+        response.status,
+        'INVALID_RESPONSE',
+      );
+    }
+    return response.blob();
+  },
+  getMonitoring: (repositoryId: StableId) =>
+    request(
+      'GET',
+      `/api/v1/repositories/${encodeURIComponent(repositoryId)}/monitoring`,
+      z.object({ monitoring: monitoringSchema }),
+    ),
+  saveMonitoring: (repositoryId: StableId, enabled: boolean, intervalMinutes: number) =>
+    request(
+      'PUT',
+      `/api/v1/repositories/${encodeURIComponent(repositoryId)}/monitoring`,
+      z.object({ monitoring: monitoringSchema }),
+      { enabled, intervalMinutes },
+    ),
+  getHistory: (repositoryId: StableId) =>
+    request(
+      'GET',
+      `/api/v1/repositories/${encodeURIComponent(repositoryId)}/history`,
+      z.object({ history: z.array(historyItemSchema) }),
     ),
   getDiagram: (graphId: StableId, type: GraphDiagramType) =>
     request(

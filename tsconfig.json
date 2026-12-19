@@ -13,7 +13,9 @@
       "@arch-intelligence/dependency-analyzer": ["packages/dependency-analyzer/src/index.ts"],
       "@arch-intelligence/architecture-discovery": ["packages/architecture-discovery/src/index.ts"],
       "@arch-intelligence/ai-engine": ["packages/ai-engine/src/index.ts"],
-      "@arch-intelligence/diagram-engine": ["packages/diagram-engine/src/index.ts"]
+      "@arch-intelligence/diagram-engine": ["packages/diagram-engine/src/index.ts"],
+      "@arch-intelligence/diagram-engine/export": ["packages/diagram-engine/src/export.ts"],
+      "@arch-intelligence/documentation-engine": ["packages/documentation-engine/src/index.ts"]
     },
     "strict": true,
     "noUncheckedIndexedAccess": true,
@@ -44,6 +46,8 @@
     "packages/ai-engine/tests/**/*.ts",
     "packages/diagram-engine/src/**/*.ts",
     "packages/diagram-engine/tests/**/*.ts",
+    "packages/documentation-engine/src/**/*.ts",
+    "packages/documentation-engine/tests/**/*.ts",
     "packages/agent-adapters/src/**/*.ts",
     "apps/api/src/**/*.ts",
     "apps/mcp-server/src/**/*.ts",

@@ -5,6 +5,14 @@ import type {
   Diagram,
   StableId,
 } from '@arch-intelligence/contracts';
+import type { AnalysisCache } from '@arch-intelligence/code-analyzer';
+
+export interface MonitoringRecord {
+  repositoryId: StableId;
+  enabled: boolean;
+  intervalMinutes: number;
+  lastCheckedAt?: string;
+}
 
 export interface ProjectRecord {
   id: string;
@@ -46,7 +54,16 @@ export interface ApplicationStore {
     record: AnalysisRecord,
     analysisRun: AnalysisRun,
     graph: ArchitectureGraph,
+    cache?: AnalysisCache,
   ): Promise<void>;
+  getAnalysisCache(repositoryId: string): Promise<AnalysisCache | undefined>;
+  saveAnalysisCache(repositoryId: string, cache: AnalysisCache): Promise<void>;
+  getMonitoring(repositoryId: string): Promise<MonitoringRecord | undefined>;
+  listMonitoring(): Promise<MonitoringRecord[]>;
+  saveMonitoring(record: MonitoringRecord): Promise<void>;
+  markMonitoringChecked(repositoryId: string, checkedAt: string): Promise<void>;
+  listAnalysisHistory(repositoryId: string): Promise<AnalysisRecord[]>;
+  pruneAnalysisHistory(repositoryId: string): Promise<void>;
   getAnalysis(runId: string): Promise<AnalysisRecord | undefined>;
   getLatestGraph(repositoryId: string): Promise<ArchitectureGraph | undefined>;
   getGraph(graphId: string): Promise<ArchitectureGraph | undefined>;
@@ -63,6 +80,8 @@ export class MemoryStore implements ApplicationStore {
   private readonly graphs = new Map<string, ArchitectureGraph>();
   private readonly diagrams = new Map<string, Diagram>();
   private readonly preferences = new Map<string, Record<string, unknown>>();
+  private readonly analysisCaches = new Map<string, AnalysisCache>();
+  private readonly monitoring = new Map<string, MonitoringRecord>();
 
   async isReady(): Promise<boolean> {
     return true;
@@ -110,9 +129,70 @@ export class MemoryStore implements ApplicationStore {
     record: AnalysisRecord,
     analysisRun: AnalysisRun,
     graph: ArchitectureGraph,
+    cache?: AnalysisCache,
   ): Promise<void> {
     this.analyses.set(record.id, { ...record, analysisRun });
     this.graphs.set(graph.id, graph);
+    if (cache !== undefined) {
+      this.analysisCaches.set(record.repositoryId, cache);
+    }
+  }
+
+  async getAnalysisCache(repositoryId: string): Promise<AnalysisCache | undefined> {
+    return this.analysisCaches.get(repositoryId);
+  }
+
+  async saveAnalysisCache(repositoryId: string, cache: AnalysisCache): Promise<void> {
+    this.analysisCaches.set(repositoryId, cache);
+  }
+
+  async getMonitoring(repositoryId: string): Promise<MonitoringRecord | undefined> {
+    return this.monitoring.get(repositoryId);
+  }
+
+  async listMonitoring(): Promise<MonitoringRecord[]> {
+    return [...this.monitoring.values()].filter((item) => item.enabled);
+  }
+
+  async saveMonitoring(record: MonitoringRecord): Promise<void> {
+    this.monitoring.set(record.repositoryId, record);
+  }
+
+  async markMonitoringChecked(repositoryId: string, checkedAt: string): Promise<void> {
+    const current = this.monitoring.get(repositoryId);
+    if (current !== undefined) {
+      this.monitoring.set(repositoryId, { ...current, lastCheckedAt: checkedAt });
+    }
+  }
+
+  async listAnalysisHistory(repositoryId: string): Promise<AnalysisRecord[]> {
+    return [...this.analyses.values()]
+      .filter((record) => record.repositoryId === repositoryId)
+      .sort((left, right) => right.startedAt.localeCompare(left.startedAt))
+      .slice(0, 100);
+  }
+
+  async pruneAnalysisHistory(repositoryId: string): Promise<void> {
+    const records = [...this.analyses.values()]
+      .filter((record) => record.repositoryId === repositoryId)
+      .sort((left, right) => right.startedAt.localeCompare(left.startedAt));
+    const cutoff = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    for (const [index, record] of records.entries()) {
+      if (index >= 100 || Date.parse(record.startedAt) < cutoff) {
+        this.analyses.delete(record.id);
+        const graphStillReferenced =
+          record.graphId !== undefined &&
+          [...this.analyses.values()].some((item) => item.graphId === record.graphId);
+        if (record.graphId !== undefined && !graphStillReferenced) {
+          this.graphs.delete(record.graphId);
+          for (const [diagramId, diagram] of this.diagrams) {
+            if (diagram.graphId === record.graphId) {
+              this.diagrams.delete(diagramId);
+            }
+          }
+        }
+      }
+    }
   }
 
   async getAnalysis(runId: string): Promise<AnalysisRecord | undefined> {

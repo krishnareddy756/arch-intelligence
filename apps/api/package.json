@@ -25,6 +25,7 @@
     "@arch-intelligence/contracts": "workspace:*",
     "@arch-intelligence/core": "workspace:*",
     "@arch-intelligence/diagram-engine": "workspace:*",
+    "@arch-intelligence/documentation-engine": "workspace:*",
     "pg": "8.16.3",
     "zod": "4.6.7"
   },

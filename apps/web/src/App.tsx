@@ -31,6 +31,9 @@ import api, {
   ApiError,
   type Analysis,
   type ArchitectureAnswer,
+  type GitComparison,
+  type HistoryItem,
+  type Monitoring,
   type Project,
   type Repository,
 } from './api.js';
@@ -170,6 +173,19 @@ function App() {
   >([]);
   const [errorMessage, setErrorMessage] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [baselineRef, setBaselineRef] = useState('main');
+  const [currentRef, setCurrentRef] = useState('HEAD');
+  const [gitComparison, setGitComparison] = useState<GitComparison | null>(null);
+  const [gitRemote, setGitRemote] = useState('origin');
+  const [gitBranch, setGitBranch] = useState('main');
+  const [gitFetchConsent, setGitFetchConsent] = useState(false);
+  const [decisionTitle, setDecisionTitle] = useState('');
+  const [decisionContext, setDecisionContext] = useState('');
+  const [decisionText, setDecisionText] = useState('');
+  const [decisionConsequences, setDecisionConsequences] = useState('');
+  const [decisionEvidenceIds, setDecisionEvidenceIds] = useState('');
+  const [monitoring, setMonitoring] = useState<Monitoring | null>(null);
+  const [analysisHistory, setAnalysisHistory] = useState<HistoryItem[]>([]);
 
   useEffect(() => {
     let active = true;
@@ -231,6 +247,59 @@ function App() {
       active = false;
     };
   }, [projectId]);
+
+  useEffect(() => {
+    if (repositoryId === '') {
+      setMonitoring(null);
+      setAnalysisHistory([]);
+      return;
+    }
+    setMonitoring(null);
+    setAnalysisHistory([]);
+    let active = true;
+    void Promise.all([api.getMonitoring(repositoryId), api.getHistory(repositoryId)])
+      .then(([monitorResponse, historyResponse]) => {
+        if (active) {
+          setMonitoring(monitorResponse.monitoring);
+          setAnalysisHistory(historyResponse.history);
+        }
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setErrorMessage(error instanceof Error ? error.message : 'Could not load monitoring.');
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [repositoryId]);
+
+  useEffect(() => {
+    if (repositoryId === '' || monitoring?.enabled !== true) {
+      return;
+    }
+    let active = true;
+    const timer = window.setInterval(() => {
+      void Promise.all([api.getMonitoring(repositoryId), api.getHistory(repositoryId)])
+        .then(([monitorResponse, historyResponse]) => {
+          if (active) {
+            setMonitoring(monitorResponse.monitoring);
+            setAnalysisHistory(historyResponse.history);
+          }
+        })
+        .catch((error: unknown) => {
+          if (active) {
+            setErrorMessage(
+              error instanceof Error ? error.message : 'Could not refresh monitoring.',
+            );
+          }
+        });
+    }, 60_000);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, [monitoring?.enabled, repositoryId]);
 
   useEffect(() => {
     if (repositoryId === '') {
@@ -548,6 +617,117 @@ function App() {
     }
   };
 
+  const compareGitHistory = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (repositoryId === '') {
+      return;
+    }
+    setWorking(true);
+    setGitComparison(null);
+    setErrorMessage('');
+    try {
+      const { comparison } = await api.compareGit(repositoryId, baselineRef, currentRef);
+      setGitComparison(comparison);
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not compare Git revisions.');
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const downloadGitReport = () => {
+    if (gitComparison === null) {
+      return;
+    }
+    const blob = new Blob([gitComparison.reportMarkdown], { type: 'text/markdown;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = objectUrl;
+    link.download = `${selectedRepository?.name ?? 'architecture'}-change-report.md`;
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+  };
+
+  const fetchGitHubBranch = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (repositoryId === '' || !gitFetchConsent) {
+      return;
+    }
+    setWorking(true);
+    setErrorMessage('');
+    try {
+      const { fetched } = await api.fetchGitHubBranch(
+        repositoryId,
+        gitRemote,
+        gitBranch,
+        gitFetchConsent,
+      );
+      setCurrentRef(`${fetched.remote}/${fetched.branch}`);
+      setGitFetchConsent(false);
+      setStatusMessage(
+        `Fetched ${fetched.remote}/${fetched.branch} at ${fetched.commit.slice(0, 12)}.`,
+      );
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Could not fetch the GitHub branch.',
+      );
+    } finally {
+      setWorking(false);
+    }
+  };
+
+  const exportDecisionRecord = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (graph === null) {
+      return;
+    }
+    setErrorMessage('');
+    try {
+      const evidenceIds = decisionEvidenceIds
+        .split(',')
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+      const blob = await api.exportDecision(graph.id, {
+        title: decisionTitle,
+        context: decisionContext,
+        decision: decisionText,
+        consequences: decisionConsequences,
+        evidenceIds,
+      });
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = `${graph.id}-adr.md`;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+      setStatusMessage('Architecture decision record generated.');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : 'Could not generate the decision record.',
+      );
+    }
+  };
+
+  const updateMonitoring = async (enabled: boolean, intervalMinutes: number) => {
+    if (repositoryId === '') {
+      return;
+    }
+    setErrorMessage('');
+    try {
+      const { monitoring: updated } = await api.saveMonitoring(
+        repositoryId,
+        enabled,
+        intervalMinutes,
+      );
+      setMonitoring(updated);
+      setStatusMessage(
+        enabled ? 'Repository monitoring enabled.' : 'Repository monitoring disabled.',
+      );
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'Could not update monitoring.');
+    }
+  };
+
   const updateLayout = (layout: 'grid' | 'layered') => {
     if (diagram !== null) {
       void persistDiagram({
@@ -775,6 +955,239 @@ function App() {
               >
                 {analysis?.status === 'running' ? 'Analysis running…' : 'Analyze repository'}
               </button>
+            </section>
+          )}
+
+          {graph !== null && diagram !== null && (
+            <section className="integration-card">
+              <h2>Documentation and exports</h2>
+              <p>Generated reports include graph revision, evidence references, and provenance.</p>
+              <div className="toolbar-controls">
+                <a
+                  className="tool-button"
+                  href={`/api/v1/graphs/${encodeURIComponent(graph.id)}/documentation`}
+                  download
+                >
+                  Markdown report
+                </a>
+                <a
+                  className="tool-button"
+                  href={`/api/v1/graphs/${encodeURIComponent(graph.id)}/export?format=json`}
+                  download
+                >
+                  JSON graph
+                </a>
+                {(['svg', 'png', 'pdf', 'mermaid'] as const).map((format) => (
+                  <a
+                    className="tool-button"
+                    href={`/api/v1/graphs/${encodeURIComponent(graph.id)}/diagrams/${diagramType}/export?format=${format}`}
+                    download
+                    key={format}
+                  >
+                    {format.toUpperCase()}
+                  </a>
+                ))}
+              </div>
+              <details className="decision-record-form">
+                <summary>Create an architecture decision record</summary>
+                <form
+                  className="integration-form"
+                  onSubmit={(event) => void exportDecisionRecord(event)}
+                >
+                  <label>
+                    Decision title
+                    <input
+                      value={decisionTitle}
+                      onChange={(event) => setDecisionTitle(event.target.value)}
+                      maxLength={200}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Context
+                    <textarea
+                      value={decisionContext}
+                      onChange={(event) => setDecisionContext(event.target.value)}
+                      maxLength={20_000}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Decision
+                    <textarea
+                      value={decisionText}
+                      onChange={(event) => setDecisionText(event.target.value)}
+                      maxLength={20_000}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Consequences
+                    <textarea
+                      value={decisionConsequences}
+                      onChange={(event) => setDecisionConsequences(event.target.value)}
+                      maxLength={20_000}
+                      required
+                    />
+                  </label>
+                  <label>
+                    Evidence IDs (comma-separated, optional)
+                    <input
+                      value={decisionEvidenceIds}
+                      onChange={(event) => setDecisionEvidenceIds(event.target.value)}
+                      maxLength={12_000}
+                    />
+                  </label>
+                  <button className="tool-button">Download ADR</button>
+                </form>
+              </details>
+            </section>
+          )}
+
+          {graph !== null && repositoryId !== '' && (
+            <section className="integration-card">
+              <h2>Compare Git revisions</h2>
+              <p>
+                Compare committed refs in this local clone. Analysis reads Git objects directly and
+                does not check out files or run repository hooks.
+              </p>
+              <form
+                className="integration-form"
+                onSubmit={(event) => void fetchGitHubBranch(event)}
+              >
+                <label>
+                  GitHub remote name
+                  <input
+                    value={gitRemote}
+                    onChange={(event) => setGitRemote(event.target.value)}
+                    maxLength={64}
+                    required
+                  />
+                </label>
+                <label>
+                  Branch to fetch
+                  <input
+                    value={gitBranch}
+                    onChange={(event) => setGitBranch(event.target.value)}
+                    maxLength={255}
+                    required
+                  />
+                </label>
+                <label className="consent-label">
+                  <input
+                    type="checkbox"
+                    checked={gitFetchConsent}
+                    onChange={(event) => setGitFetchConsent(event.target.checked)}
+                    required
+                  />
+                  Fetch this branch from GitHub using my configured Git credentials
+                </label>
+                <button className="tool-button" disabled={working || !gitFetchConsent}>
+                  Fetch branch
+                </button>
+              </form>
+              <form
+                className="integration-form"
+                onSubmit={(event) => void compareGitHistory(event)}
+              >
+                <label>
+                  Baseline branch, tag, or commit ID
+                  <input
+                    value={baselineRef}
+                    onChange={(event) => setBaselineRef(event.target.value)}
+                    maxLength={255}
+                    required
+                  />
+                </label>
+                <label>
+                  Current branch, tag, or commit ID
+                  <input
+                    value={currentRef}
+                    onChange={(event) => setCurrentRef(event.target.value)}
+                    maxLength={255}
+                    required
+                  />
+                </label>
+                <button className="tool-button" disabled={working}>
+                  {working ? 'Comparing…' : 'Compare'}
+                </button>
+              </form>
+              {gitComparison !== null && (
+                <div className="git-comparison-result" role="status">
+                  <p>
+                    {gitComparison.baseline.commit.slice(0, 12)} →{' '}
+                    {gitComparison.current.commit.slice(0, 12)}
+                  </p>
+                  <p>
+                    Components: +{gitComparison.components.added.length} added, −
+                    {gitComparison.components.removed.length} removed, ~
+                    {gitComparison.components.modified.length} modified
+                  </p>
+                  <p>
+                    Dependencies: +{gitComparison.dependencies.added.length} added, −
+                    {gitComparison.dependencies.removed.length} removed
+                  </p>
+                  <button className="tool-button" onClick={downloadGitReport}>
+                    Download architecture change report
+                  </button>
+                  {gitComparison.potentialRegressions.map((item) => (
+                    <small key={item.subjectId}>{item.summary}</small>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {selectedRepository !== undefined && monitoring !== null && (
+            <section className="integration-card">
+              <h2>Opt-in monitoring</h2>
+              <p>
+                Checks run locally and reuse cached file analysis. History is capped at 100 runs or
+                90 days; monitoring is off until enabled here.
+              </p>
+              <div className="toolbar-controls">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={monitoring.enabled}
+                    onChange={(event) =>
+                      void updateMonitoring(event.target.checked, monitoring.intervalMinutes)
+                    }
+                  />{' '}
+                  Monitor this repository
+                </label>
+                <label>
+                  Check interval
+                  <select
+                    value={monitoring.intervalMinutes}
+                    onChange={(event) =>
+                      void updateMonitoring(monitoring.enabled, Number(event.target.value))
+                    }
+                  >
+                    <option value={15}>15 minutes</option>
+                    <option value={30}>30 minutes</option>
+                    <option value={60}>1 hour</option>
+                    <option value={240}>4 hours</option>
+                    <option value={1440}>24 hours</option>
+                  </select>
+                </label>
+                <span>
+                  Last checked:{' '}
+                  {monitoring.lastCheckedAt
+                    ? new Date(monitoring.lastCheckedAt).toLocaleString()
+                    : 'Not checked'}
+                </span>
+              </div>
+              <div className="history-list" aria-label="Recent analysis history">
+                {analysisHistory.slice(0, 5).map((item) => (
+                  <div key={item.id}>
+                    <strong>{item.status}</strong>
+                    <span>{new Date(item.startedAt).toLocaleString()}</span>
+                    <small>{item.analysisRun?.statistics.filesAnalyzed ?? 0} files analyzed</small>
+                  </div>
+                ))}
+                {analysisHistory.length === 0 && <p>No analysis history is available.</p>}
+              </div>
             </section>
           )}
 

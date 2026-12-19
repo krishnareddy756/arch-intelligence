@@ -9,6 +9,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./export": {
+      "types": "./dist/export.d.ts",
+      "import": "./dist/export.js"
     }
   },
   "scripts": {
@@ -17,7 +21,9 @@
   },
   "dependencies": {
     "@arch-intelligence/contracts": "workspace:*",
-    "@arch-intelligence/core": "workspace:*"
+    "@arch-intelligence/core": "workspace:*",
+    "@resvg/resvg-js": "2.6.2",
+    "pdf-lib": "1.17.1"
   },
   "devDependencies": {
     "@types/node": "22.20.8"

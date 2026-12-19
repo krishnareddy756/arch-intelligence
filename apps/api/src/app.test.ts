@@ -1,4 +1,5 @@
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { execFileSync } from 'node:child_process';
 import os from 'node:os';
 import path from 'node:path';
 import type { AddressInfo } from 'node:net';
@@ -63,6 +64,116 @@ afterEach(async () => {
 });
 
 describe('versioned application API', () => {
+  it('keeps monitoring opt-in and exposes bounded analysis history', async () => {
+    const { baseUrl, store } = await startServer();
+    const root = await mkdtemp(path.join(os.tmpdir(), 'arch-intelligence-monitor-'));
+    tempDirectories.push(root);
+    const project = await store.createProject('Monitor test');
+    const repository = await store.createRepository({
+      id: createRepositoryId(root),
+      projectId: project.id,
+      name: 'Monitored repository',
+      rootPath: root,
+    });
+
+    const initial = await requestJson(baseUrl, `/api/v1/repositories/${repository.id}/monitoring`);
+    expect(initial.body).toHaveProperty('data.monitoring.enabled', false);
+
+    const enabled = await requestJson(baseUrl, `/api/v1/repositories/${repository.id}/monitoring`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ enabled: true, intervalMinutes: 15 }),
+    });
+    expect(enabled.response.status).toBe(200);
+    expect(enabled.body).toHaveProperty('data.monitoring.enabled', true);
+
+    const invalidInterval = await requestJson(
+      baseUrl,
+      `/api/v1/repositories/${repository.id}/monitoring`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ enabled: true, intervalMinutes: 1 }),
+      },
+    );
+    expect(invalidInterval.response.status).toBe(400);
+
+    const history = await requestJson(baseUrl, `/api/v1/repositories/${repository.id}/history`);
+    expect(history.response.status).toBe(200);
+    expect(history.body).toHaveProperty('data.history', []);
+  });
+
+  it('compares Git refs from archived objects without checking out or running hooks', async () => {
+    const { baseUrl, store } = await startServer();
+    const root = await mkdtemp(path.join(os.tmpdir(), 'arch-intelligence-git-'));
+    tempDirectories.push(root);
+    execFileSync('git', ['init', '-b', 'main'], { cwd: root, stdio: 'ignore' });
+    execFileSync('git', ['config', 'user.name', 'Architecture Test'], {
+      cwd: root,
+      stdio: 'ignore',
+    });
+    execFileSync('git', ['config', 'user.email', 'architecture-test@example.invalid'], {
+      cwd: root,
+      stdio: 'ignore',
+    });
+    await mkdir(path.join(root, 'src'));
+    const sourceFile = path.join(root, 'src', 'service.ts');
+    await writeFile(sourceFile, 'export class OrderService {}\n');
+    execFileSync('git', ['add', '.'], { cwd: root, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'baseline'], { cwd: root, stdio: 'ignore' });
+    execFileSync('git', ['branch', 'baseline'], { cwd: root, stdio: 'ignore' });
+    await writeFile(sourceFile, 'export class PaymentService {}\n');
+    execFileSync('git', ['add', '.'], { cwd: root, stdio: 'ignore' });
+    execFileSync('git', ['commit', '-m', 'current'], { cwd: root, stdio: 'ignore' });
+    const hookMarker = path.join(root, 'hook-ran');
+    await mkdir(path.join(root, '.git', 'hooks'), { recursive: true });
+    await writeFile(
+      path.join(root, '.git', 'hooks', 'post-checkout'),
+      `echo ran > "${hookMarker}"\n`,
+    );
+    const project = await store.createProject('Git integration');
+    const repository = await store.createRepository({
+      id: createRepositoryId(root),
+      projectId: project.id,
+      name: 'Git test',
+      rootPath: root,
+    });
+
+    const response = await requestJson(
+      baseUrl,
+      `/api/v1/repositories/${repository.id}/git/compare`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ baselineRef: 'baseline', currentRef: 'main' }),
+      },
+    );
+    expect(response.response.status).toBe(200);
+    expect(response.body).toHaveProperty('data.comparison.baseline.commit');
+    expect(response.body).toHaveProperty('data.comparison.current.commit');
+    expect(response.body).toHaveProperty('data.comparison.components');
+    expect(response.body).toHaveProperty(
+      'data.comparison.reportMarkdown',
+      expect.stringContaining('# Architecture change report'),
+    );
+    const fetchWithoutConsent = await requestJson(
+      baseUrl,
+      `/api/v1/repositories/${repository.id}/git/fetch`,
+      {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ remote: 'origin', branch: 'main', consent: false }),
+      },
+    );
+    expect(fetchWithoutConsent.response.status).toBe(400);
+    expect(
+      await access(hookMarker).then(
+        () => true,
+        () => false,
+      ),
+    ).toBe(false);
+  }, 30_000);
+
   it('exposes health and readiness and persists local preferences', async () => {
     const { baseUrl } = await startServer();
 
@@ -139,6 +250,7 @@ describe('versioned application API', () => {
     }
     expect(['completed', 'partial']).toContain(status.status);
     expect(typeof status.graphId).toBe('string');
+    expect(await store.getAnalysisCache(repository.id)).toBeDefined();
 
     const graphResponse = await requestJson(baseUrl, `/api/v1/graphs/${String(status.graphId)}`);
     expect(graphResponse.response.status).toBe(200);
@@ -294,6 +406,38 @@ describe('versioned application API', () => {
       body: JSON.stringify({ baselineGraphId: graph.id, currentGraphId: 'not-an-id' }),
     });
     expect(invalidComparison.response.status).toBe(400);
+
+    const report = await fetch(
+      `${baseUrl}/api/v1/graphs/${graph.id}/documentation?kind=components`,
+    );
+    expect(report.status).toBe(200);
+    expect(report.headers.get('content-type')).toContain('text/markdown');
+    expect(await report.text()).toContain('## Components');
+
+    const decisionRecord = await fetch(`${baseUrl}/api/v1/graphs/${graph.id}/decisions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Local data persistence',
+        context: 'The application stores analysis results.',
+        decision: 'Keep persistence local.',
+        consequences: 'The local database must be available.',
+        evidenceIds: [],
+      }),
+    });
+    expect(decisionRecord.status).toBe(200);
+    expect(await decisionRecord.text()).toContain('# Local data persistence');
+
+    const graphExport = await fetch(`${baseUrl}/api/v1/graphs/${graph.id}/export?format=json`);
+    expect(graphExport.status).toBe(200);
+    expect(graphExport.headers.get('content-type')).toContain('application/json');
+    expect(await graphExport.text()).toContain(graph.id);
+
+    const diagramExport = await fetch(
+      `${baseUrl}/api/v1/graphs/${graph.id}/diagrams/component/export?format=mermaid`,
+    );
+    expect(diagramExport.status).toBe(200);
+    expect(await diagramExport.text()).toContain('flowchart LR');
   });
 
   it('enforces the concurrent analysis limit before accepting additional work', async () => {

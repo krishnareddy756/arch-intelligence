@@ -1398,6 +1398,47 @@ button:focus-visible {
   font-size: 11px;
 }
 
+.integration-form .consent-label {
+  display: flex;
+  align-items: center;
+  min-width: 240px;
+}
+
+.integration-form input[type='checkbox'] {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  flex: 0 0 auto;
+}
+
+.decision-record-form {
+  margin-top: 16px;
+  color: #aeb9ca;
+  font-size: 11px;
+}
+
+.decision-record-form summary {
+  cursor: pointer;
+  color: #c8d1df;
+}
+
+.decision-record-form .integration-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.decision-record-form textarea {
+  min-height: 74px;
+  border: 1px solid #29364a;
+  border-radius: 6px;
+  background: #0a111c;
+  color: #e8edf7;
+  padding: 9px 10px;
+  resize: vertical;
+  font: inherit;
+}
+
 .integration-form input:focus,
 .integration-select:focus {
   border-color: #7963c7;
@@ -1408,6 +1449,46 @@ button:focus-visible {
 .integration-form .tool-button {
   min-height: 34px;
   white-space: nowrap;
+}
+
+.integration-card a.tool-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.integration-card .toolbar-controls {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.history-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 16px;
+}
+
+.history-list > div {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.4fr) minmax(170px, 1fr) minmax(120px, 0.8fr);
+  gap: 12px;
+  border-top: 1px solid #29364a;
+  padding-top: 8px;
+  color: #aeb9ca;
+  font-size: 11px;
+}
+
+.history-list small,
+.git-comparison-result small {
+  color: #c3a36a;
+}
+
+.git-comparison-result {
+  margin-top: 14px;
+  border-left: 2px solid #7664c7;
+  padding-left: 12px;
+  color: #aeb9ca;
+  font-size: 12px;
 }
 
 .create-project-form {

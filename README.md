@@ -8,9 +8,9 @@ The long-term vision is to understand complete software repositories, discover a
 
 ## Current status
 
-**Stage 10 — MCP and coding-agent integrations.** Stage 9's versioned local API, React workspace, and PostgreSQL persistence remain the application runtime. `apps/mcp-server` now exposes typed, bounded MCP tools over local stdio and calls the existing API rather than duplicating analyzer, diagram, or AI behavior. Access is limited to registered repositories beneath explicitly configured authorized roots; AI calls remain local-only. `packages/agent-adapters` generates standard MCP launch configuration for GitHub Copilot, Claude Code, OpenAI Codex, Cursor, Windsurf, and Gemini CLI.
+**Stage 11 — documentation, export, Git integration, and monitoring.** Stage 9's versioned local API, React workspace, and PostgreSQL persistence remain the application runtime. Stage 10's typed local MCP server and standard coding-agent configuration continue to use that API. Stage 11 adds evidence-linked Markdown reports and ADRs, metadata-preserving SVG/PNG/PDF/Mermaid/JSON exports, local Git revision comparisons, explicit-consent GitHub branch fetching through existing Git credentials, and opt-in monitoring with incremental analysis-cache reuse and bounded history.
 
-The runtime is local and single-user. The MCP server supports stdio only; it has no network listener, remote AI path, diagram editing, or source-writing tools. Authentication, multi-user isolation, run recovery, repository deletion, cloud services, and plugin execution are not implemented. Analysis output and AI responses remain heuristic/evidence-based and require user review; graph labels are not verified deployment topology.
+The runtime is local and single-user. The MCP server supports stdio only; it has no network listener, remote AI path, diagram editing, or source-writing tools. Authentication, multi-user isolation, run recovery, repository deletion, cloud services, and plugin execution are not implemented. Monitoring is opt-in and local; GitHub fetch requires explicit consent and local Git credentials. Analysis output and AI responses remain heuristic/evidence-based and require user review; graph labels are not verified deployment topology.
 
 The package names below describe ownership; see the status above and package documents for implemented capabilities and current limitations.
 
@@ -30,7 +30,7 @@ packages/
   dependency-analyzer/ Cycle detection and dependency coupling analysis
   architecture-discovery/ Evidence-backed architecture component and graph discovery
   ai-engine/          Evidence-grounded provider adapters and architecture responses
-  diagram-engine/     Renderer-independent graph-to-diagram transforms and exports
+  diagram-engine/     Graph-to-diagram transforms, provenance, and renderer exports
   ...                 Future analyzer and adapter workspaces
 plugins/              Future plugin workspaces; none implemented
 .agents/skills/       Portable Agent Skill for using the local MCP tools
@@ -55,7 +55,7 @@ docs/
 | `ai-engine`              | Provider-independent AI contracts and orchestration boundary                    |
 | `plugin-sdk`             | Versioned plugin manifests, validation, registration, and lifecycle contracts   |
 | `agent-adapters`         | Standard MCP launch configurations for supported coding agents                  |
-| `documentation-engine`   | Documentation formats and generation boundaries                                 |
+| `documentation-engine`   | Evidence-linked Markdown reports, ADRs, and templates                           |
 | `security-analyzer`      | Security analysis and finding contracts                                         |
 | `dependency-analyzer`    | Dependency cycles, fan-in/fan-out metrics, and coupling findings                |
 | `shared`                 | Small, proven cross-package utilities only                                      |
@@ -63,7 +63,7 @@ docs/
 | `api`                    | Versioned HTTP transport and PostgreSQL persistence                             |
 | `mcp-server`             | Local stdio transport boundary backed by `apps/api`                             |
 
-For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md).
+For detailed ownership and the allowed dependency matrix, see [Monorepo structure](docs/architecture/monorepo-structure.md) and [Package dependencies](docs/architecture/package-dependencies.md). Stage 11 operations, route examples, security boundaries, and limitations are documented in [Monitoring, Git integration, and architecture exports](docs/architecture/monitoring-and-git-integration.md).
 
 The implemented domain model is described in [Core domain model and shared contracts](docs/architecture/domain-model.md), the metadata-only SDK in [Plugin SDK and extension architecture](docs/architecture/plugin-sdk.md), repository ingestion in [Repository ingestion and code analysis](docs/architecture/code-analysis-engine.md), architecture discovery in [Architecture discovery and dependency analysis](docs/architecture/architecture-discovery-engine.md), AI behavior in [AI engine and architecture intelligence](docs/architecture/ai-engine.md), and diagrams/UI in [Diagram engine and visualization](docs/architecture/diagram-visualization.md).
 
@@ -101,7 +101,7 @@ These are proposed requirements, not implemented capabilities:
 - ESLint, Prettier, and Vitest.
 - GitHub Actions for lockfile, workspace, and root quality-check validation.
 
-The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The API validates requests with Zod, binds only to loopback, and composes the existing analyzer, discovery, AI, and diagram packages. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. Architecture detection is rule-based and reports evidence and confidence; it does not guarantee discovery of actual deployment boundaries.
+The `contracts` and `plugin-sdk` packages use Zod for runtime schema validation; the SDK also uses SemVer for compatibility checks. The API validates requests with Zod, binds only to loopback, and composes the existing analyzer, discovery, AI, diagram, and documentation packages. The code analyzer uses Tree-sitter WebAssembly grammars and does not execute repository source files. Git snapshots are read without checkout and repository hooks are disabled for explicit GitHub fetch. Architecture detection is rule-based and reports evidence and confidence; it does not guarantee discovery of actual deployment boundaries.
 
 ## Prerequisites
 
@@ -132,6 +132,8 @@ Open `http://127.0.0.1:5173`. Create a project, register a local repository usin
 See [Application runtime](docs/architecture/application-runtime.md) for Windows setup, API endpoints, PostgreSQL schema, local AI settings, security limits, and known runtime limitations.
 
 See [MCP and agent integrations](docs/architecture/mcp-and-agent-integrations.md) for local MCP startup, authorized-root configuration, per-agent installation, tool behavior, and verification limits.
+
+See [Monitoring, Git integration, and architecture exports](docs/architecture/monitoring-and-git-integration.md) for report generation, export formats, Git comparison, GitHub fetch consent, monitoring controls, retention limits, and API routes.
 
 See [Development workflow](docs/engineering/development-workflow.md) and [Package conventions](docs/engineering/package-conventions.md) before adding a workspace.
 

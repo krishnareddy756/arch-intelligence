@@ -40,10 +40,26 @@ function renderFlowchart(diagram: Diagram, nodes: readonly DiagramNode[]): strin
 export function diagramToMermaid(input: Diagram): string {
   const diagram = DiagramSchema.parse(input);
   const nodes = [...diagram.nodes].sort((left, right) => left.id.localeCompare(right.id));
+  const provenance = {
+    graphId: diagram.graphId,
+    diagramId: diagram.id,
+    revision: diagram.extensions['diagram-engine:revision'] ?? 'unspecified',
+    nodes: nodes.map((node) => ({
+      id: node.id,
+      componentIds: node.componentIds,
+      evidenceIds: node.extensions['diagram-engine:evidence-ids'] ?? [],
+    })),
+    edges: diagram.edges.map((edge) => ({
+      id: edge.id,
+      relationshipIds: edge.relationshipIds,
+      evidenceIds: edge.extensions['diagram-engine:evidence-ids'] ?? [],
+    })),
+  };
+  const header = `%% Arch Intelligence provenance: ${JSON.stringify(provenance).replace(/[\r\n]/g, ' ')}`;
 
   if (diagram.diagramType === 'sequence') {
     const tokens = new Map(nodes.map((node, index) => [node.id, `p${index + 1}`]));
-    const lines = ['sequenceDiagram'];
+    const lines = [header, 'sequenceDiagram'];
     for (const node of nodes) {
       const token = tokens.get(node.id);
       if (token !== undefined) {
@@ -62,7 +78,7 @@ export function diagramToMermaid(input: Diagram): string {
 
   if (diagram.diagramType === 'uml-class') {
     const tokens = new Map(nodes.map((node, index) => [node.id, `Class${index + 1}`]));
-    const lines = ['classDiagram'];
+    const lines = [header, 'classDiagram'];
     for (const node of nodes) {
       const token = tokens.get(node.id);
       if (token !== undefined) {
@@ -72,5 +88,5 @@ export function diagramToMermaid(input: Diagram): string {
     return lines.join('\n');
   }
 
-  return renderFlowchart(diagram, nodes);
+  return `${header}\n${renderFlowchart(diagram, nodes)}`;
 }

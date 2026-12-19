@@ -92,9 +92,16 @@ describe.skipIf(store === undefined)('PostgreSQL application persistence', () =>
     const diagram = annotateDiagramNode(generatedDiagram, firstNode.id, 'Persistence annotation');
 
     await store!.createAnalysis({ ...record, status: 'running', progress: 0 });
-    await store!.completeAnalysis(record, analysisRun, graph);
+    const analysisCache = { schemaVersion: 1 as const, analyzerVersion: 'test', files: {} };
+    await store!.completeAnalysis(record, analysisRun, graph, analysisCache);
     await store!.saveDiagram(diagram);
     await store!.savePreferences('persistence-test', { diagramType: 'component' });
+    await store!.saveMonitoring({
+      repositoryId,
+      enabled: true,
+      intervalMinutes: 60,
+      lastCheckedAt: startedAt,
+    });
 
     expect((await store!.getAnalysis(runId))?.analysisRun?.status).toBe('completed');
     expect((await store!.getGraph(graphId))?.id).toBe(graphId);
@@ -103,6 +110,12 @@ describe.skipIf(store === undefined)('PostgreSQL application persistence', () =>
       'diagram-engine:annotation': 'Persistence annotation',
     });
     expect(await store!.getPreferences('persistence-test')).toEqual({ diagramType: 'component' });
+    expect(await store!.getAnalysisCache(repositoryId)).toEqual(analysisCache);
+    expect(await store!.getMonitoring(repositoryId)).toMatchObject({
+      enabled: true,
+      intervalMinutes: 60,
+    });
+    expect(await store!.listAnalysisHistory(repositoryId)).toHaveLength(1);
     expect(JSON.stringify(await store!.getGraph(graphId))).not.toContain('source code');
 
     await pool!.query('DELETE FROM projects WHERE id = $1', [project.id]);
